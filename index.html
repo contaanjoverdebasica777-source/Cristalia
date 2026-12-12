@@ -1062,6 +1062,14 @@ function novoProg(a0){return{moedas:0,armas:[a0],tenho:[],qtd:{pocao:3,maca:2},b
 function guardar(){if(!PG||tut||!h)return;PG.armas=h.armas;PG.tenho=h.tenho;PG.qtd=h.qtd;PG.barra=h.barra;PG.eq=h.eq;PG.arma=h.arma;salvar()}
 const mi=id=>PG.miss[id]||(PG.miss[id]={nv:0,fase:0,n:0});
 const metaM=id=>Math.min(MISS[id].max,MISS[id].meta+mi(id).nv*MISS[id].passo),recM=id=>MISS[id].rec+mi(id).nv*15;
+/* Ordem das missões de cada cidade (Vila, Cidade Sem Lei, Tóquio): a próxima só é liberada quando a anterior for concluída (recompensa recebida). */
+const ORDEM=[['liora','bia','davi','teo','nino'],['mara','rato','dora'],['anteiku','moradora','mascara','ccg','cocleia','gerente']];
+const listaDe=id=>ORDEM.find(l=>l.includes(id));
+const anterior=id=>{const l=listaDe(id),i=l?l.indexOf(id):-1;return i>0?l[i-1]:null};
+const proxima=id=>{const l=listaDe(id),i=l?l.indexOf(id):-1;return i>=0&&i<l.length-1?l[i+1]:null};
+// saves antigos: quem já começou ou concluiu uma missão continua com ela liberada
+const liberada=id=>{const a=anterior(id);if(!a||!PG)return true;const m=mi(id);return mi(a).nv>=1||m.fase>0||m.nv>0};
+const nomeNpc=id=>{for(const L of[VILA,CIDADE,GHOUL]){const n=L&&L.npcs&&L.npcs.find(n=>n.id==id);if(n)return n.nome}return''};
 function aviso(txt){const el=$('aviso');el.textContent=txt;el.style.display='block';clearTimeout(avisoT);avisoT=setTimeout(()=>el.style.display='none',3500)}
 function coletGhoul(){if(!GHOUL)return;bonusGhoul();for(const[id,tp]of[['ccg','v'],['mascara','m'],['moradora','z']]){const m=mi(id);if(m.fase==1)for(const p of GHOUL.col[id].slice(m.n,metaM(id)))colet.push({...p,t:tp,pego:false})}}
 function montarColet(){colet=h.local=='cidade'?colet.filter(c=>c.t=='q'&&!c.pego):[];if(!PG||tut)return;if(h.local=='ghoul')return coletGhoul();if(!VILA||h.local=='ilha'||h.local=='solo'||h.local=='kan'||h.local=='norte')return;const cid=h.local=='cidade',L=cid?CIDADE:VILA;if(!cid)slimes=[];
@@ -1129,11 +1137,12 @@ function desenharDlg(){const el=$('dlg');if(!painel){el.style.display='none';el.
    :!C.ok&&C.n<20?cx('Missão bônus',`Ainda falta carne: ${C.n}/20. Procure na Cidade Sem Lei.`,sair)
    :!C.ok?cx('Missão bônus','Você conseguiu as 20 carnes.',bd('entregar','Entregar carne','ouro')+sair)
    :cx('A escolha','Você pode continuar humano, ou se alimentar de carne humana e virar um Ghoul como eu. Virar Ghoul não tem volta.',bd('virar','Comer e virar Ghoul','ouro')+bd('humano','Continuar humano','roxo'))}
-  if(painel=='missao'){const n=npcAtual,id=n.id,d=MISS[id],m=mi(id),me=metaM(id),rc=recM(id);let corpo,bots='';
-  if(m.fase==0){corpo=`<b>${d.nome}</b><span>${d.txt(me)}</span><em>Recompensa: ${rc} moedas</em>`;bots=bd('aceitar','Aceitar missão','ouro')}
+  if(painel=='missao'){const n=npcAtual,id=n.id,d=MISS[id],m=mi(id),me=metaM(id),rc=recM(id);let corpo,bots='';const lst=listaDe(id),pos=lst?`<em>Missão ${lst.indexOf(id)+1} de ${lst.length}</em>`:'';
+  if(m.fase==0&&!liberada(id)){const a=anterior(id),q=nomeNpc(a);corpo=`<b>${d.nome}</b><span>Ainda não tenho nada para você. Antes, conclua a missão "${MISS[a].nome}"${q?' com '+q:''}.</span><em>🔒 Bloqueada</em>`}
+  else if(m.fase==0){corpo=`<b>${d.nome}</b><span>${d.txt(me)}</span><em>Recompensa: ${rc} moedas</em>`;bots=bd('aceitar','Aceitar missão','ouro')}
   else if(m.fase==1)corpo=`<b>${d.nome}</b><span>${d.txt(me)}</span><em>Progresso: ${m.n}/${me}</em><em>Recompensa: ${rc} moedas</em>`;
   else{corpo=`<b>${d.nome}</b><span>${d.ok}</span><em>Progresso: ${me}/${me}</em><em>Recompensa: ${rc} moedas</em>`;bots=bd('receber',`Receber ${rc} moedas`,'ouro')}
-  html=cab(n.nome)+`<div class="caixa">${corpo}</div>`+(lojaMsg?`<p class="msg">${lojaMsg}</p>`:'')+bots+fechar}
+  html=cab(n.nome)+`<div class="caixa">${corpo}${pos}</div>`+(lojaMsg?`<p class="msg">${lojaMsg}</p>`:'')+bots+fechar}
  if(painel=='armas'){html=cab('Ferreiro')+`<div class="abas">${[['armas','Armas'],['prot','Proteção'],['cons','Consumo'],['bigorna','Bigorna']].map(([k,nm])=>bd('aba',nm,(k==abaL?'ouro':'roxo')+' mini',k)).join('')}</div>`+(lojaMsg?`<p class="msg">${lojaMsg}</p>`:'')+`<div class="caixa lista">${abaL=='bigorna'?bigorna():LOJA[abaL].map(linhaLoja).join('')}</div>`+fechar}
  if(painel=='visual'){const a=dados.lista[dados.atual],custo=PARTES.filter(k=>look[k]!=(a[k]||0)).length*30;
   const bonecos=[0,2,1].map(d=>`<img class="boneco" src="${retrato(look,d)}" alt="">`).join('');vestir(a);
@@ -1216,8 +1225,8 @@ $('dlg').onclick=e=>{const b=e.target.closest('button');if(!b||!painel)return;co
  if(a=='entregar'){if(PG.carne&&PG.carne.n>=20){PG.carne.ok=1;salvar();som(880,.2,'triangle')}return desenharDlg()}
  if(a=='humano'){fecharDlg();aviso('Você continua humano. Ren vai esperar caso mude de ideia.');return}
  if(a=='virar'){PG.ghoul=1;fecharDlg();aviso('Você virou um Ghoul! Novo poder liberado na barra.');guardar();salvar();return}
- if(a=='aceitar'){const m=mi(npcAtual.id);m.fase=1;m.n=0;lojaMsg='';salvar();montarColet();som(520,.15,'triangle')}
- if(a=='receber'){const id=npcAtual.id,m=mi(id),rc=recM(id);PG.moedas+=rc;m.fase=0;m.n=0;m.nv++;lojaMsg=`+${rc} moedas! Já tenho outro pedido para você.`;salvar();montarColet();som(880,.2,'triangle');setTimeout(()=>som(1320,.3,'triangle'),110)}
+ if(a=='aceitar'&&liberada(npcAtual.id)){const m=mi(npcAtual.id);m.fase=1;m.n=0;lojaMsg='';salvar();montarColet();som(520,.15,'triangle')}
+ if(a=='receber'){const id=npcAtual.id,m=mi(id),rc=recM(id);PG.moedas+=rc;m.fase=0;m.n=0;m.nv++;lojaMsg=`+${rc} moedas! Já tenho outro pedido para você.`;{const px=m.nv==1?proxima(id):null;if(px){const q=nomeNpc(px),tx=`Nova missão liberada: ${MISS[px].nome}${q?' ('+q+')':''}`;lojaMsg+=' '+tx+'.';aviso(tx+'!')}}salvar();montarColet();som(880,.2,'triangle');setTimeout(()=>som(1320,.3,'triangle'),110)}
  if(a=='aba'){abaL=x;lojaMsg=''}
  if(a=='comprar')return comprar(x);
  if(a=='forjar')forjar(x);
@@ -1284,7 +1293,7 @@ function montarMini(){const c=document.createElement('canvas');c.width=c.height=
  miniBase=c}
 function minimapa(){if(h.local=='norte')return miniNorte();if(h.local=='ghoul')return miniGhoul();if(h.local=='cidade')return miniCidade();if(h.local=='solo')return miniSolo();const cv2=$('mapa');if(!cv2||!VILA)return;if(!miniBase)montarMini();const x=cv2.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(miniBase,0,0);
  const pt=(wx,wy)=>[Math.round(wx/T*MM),Math.round(wy/T*MM)],K='#1b1430',ponto=(a,b,c)=>{x.fillStyle=K;x.fillRect(a-2,b-2,5,5);x.fillStyle=c;x.fillRect(a-1,b-1,3,3)};
- for(const n of VILA.npcs){const[a,b]=pt(n.x,n.y);const f=n.id&&!tut?(PG&&PG.miss[n.id]?PG.miss[n.id].fase:0):-1;ponto(a,b,n.loja?'#8ffcff':f==0||f==2?'#ffcf5c':'#fff6d0')}
+ for(const n of VILA.npcs){const[a,b]=pt(n.x,n.y);const f=n.id&&!tut?(PG&&PG.miss[n.id]?PG.miss[n.id].fase:0):-1;ponto(a,b,n.loja?'#8ffcff':(f==0||f==2)&&liberada(n.id)?'#ffcf5c':'#fff6d0')}
  for(const c of colet)if(!c.pego){const[a,b]=pt(c.x,c.y);ponto(a,b,c.t=='b'?'#ff6b7d':c.t=='c'?'#8ffcff':'#9be06a')}
  for(const s of slimes){const[a,b]=pt(s.x,s.y);ponto(a,b,'#b48cf0')}
  let[a,b]=pt(h.x,h.y);a=Math.max(7,Math.min(N*MM-7,a));b=Math.max(7,Math.min(N*MM-7,b));
@@ -1344,7 +1353,7 @@ function miniCidade(){const x=$('mapa').getContext('2d'),m=CIDADE.mapa,K=112/NC;
   for(const o of CIDADE.obj)if(o.t=='s'&&o.img.width>=72){y.fillStyle=o.mini||'#7c52d0';const w=o.img.width/T;y.fillRect(o.x/T-w/2,o.y/T-w,w,w)}});
  x.imageSmoothingEnabled=false;x.drawImage(miniC,0,0,112,112);
  const dot=(a,b,c,r=2)=>{x.fillStyle='#1b1430';x.fillRect(a*K-r-1,b*K-r-1,r*2+2,r*2+2);x.fillStyle=c;x.fillRect(a*K-r,b*K-r,r*2,r*2)};
- for(const n of CIDADE.npcs)dot(n.x/T,n.y/T,n.id?'#ffcf5c':'#fff6d0',1.5);
+ for(const n of CIDADE.npcs)dot(n.x/T,n.y/T,n.id&&liberada(n.id)?'#ffcf5c':'#fff6d0',1.5);
  for(const c of colet)if(!c.pego)dot(c.x/T,c.y/T,'#ffcf5c',1.5);
  for(const s of slimes)dot(s.x/T,s.y/T,s.b==2?'#ff2d4d':'#e5485d',s.b==2?3:1.5);
  const pt=CIDADE.portal;dot(pt.x/T,pt.y/T,'#8ffcff',2);
@@ -1498,7 +1507,7 @@ function miniGhoul(){const x=$('mapa').getContext('2d'),K=112/NSO;
   for(const o of GHOUL.obj)if(o.t=='s'&&o.img.width>=72){y.fillStyle=o.mini;const w=o.img.width/T;y.fillRect(o.x/T-w/2,o.y/T-w,w,w)}});
  x.imageSmoothingEnabled=false;x.drawImage(miniG,0,0,112,112);
  const dot=(a,b,c,r)=>{x.fillStyle='#000';x.fillRect(a*K-r-1,b*K-r-1,r*2+2,r*2+2);x.fillStyle=c;x.fillRect(a*K-r,b*K-r,r*2,r*2)};
- for(const n of GHOUL.npcs)dot(n.x/T,n.y/T,n.id?'#ffcf5c':'#fff6d0',1.5);for(const c of colet)if(!c.pego)dot(c.x/T,c.y/T,'#ffcf5c',1.5);for(const s of slimes)dot(s.x/T,s.y/T,s.gh==3?'#ff2d4d':'#e5485d',s.gh==3?3:1.5);const p=GHOUL.portal;dot(p.x/T,p.y/T,'#8ffcff',2);dot(h.x/T,h.y/T,'#ffd977',3)}
+ for(const n of GHOUL.npcs)dot(n.x/T,n.y/T,n.id&&liberada(n.id)?'#ffcf5c':'#fff6d0',1.5);for(const c of colet)if(!c.pego)dot(c.x/T,c.y/T,'#ffcf5c',1.5);for(const s of slimes)dot(s.x/T,s.y/T,s.gh==3?'#ff2d4d':'#e5485d',s.gh==3?3:1.5);const p=GHOUL.portal;dot(p.x/T,p.y/T,'#8ffcff',2);dot(h.x/T,h.y/T,'#ffd977',3)}
 /* ===== Dimensão do Devorador (Kaneki) ===== */
 let DIM=null;const NDM=60,CDM=NDM*T/2,RDM=24*T;
 function montarDim(){const m=[];for(let y=0;y<NDM;y++){m[y]=[];for(let x=0;x<NDM;x++)m[y][x]=Math.hypot(x-NDM/2,y-NDM/2)<24?2:0}
