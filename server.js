@@ -1,5 +1,7 @@
 // Servidor multiplayer do Cristalia (Cloudflare Worker + Durable Object).
 // Cada mensagem é repassada na hora, sem "tick" no servidor, para não somar atraso.
+import jogo from './index.html'; // o Wrangler embute o jogo no Worker
+
 const AREAS = ['ilha', 'vila', 'norte', 'cidade', 'solo', 'ghoul', 'dg', 'boss', 'kan'];
 const MAX_JOGADORES = 60;
 const MAX_POR_SEGUNDO = 100;
@@ -9,6 +11,9 @@ const TAM_ESTADO = 15;
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
+    if (url.pathname === '/' || url.pathname === '/index.html') {
+      return new Response(jogo, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' } });
+    }
     if (url.pathname !== '/ws') return new Response('Não encontrado', { status: 404 });
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('Use WebSocket', { status: 426 });
     const origem = req.headers.get('Origin');
