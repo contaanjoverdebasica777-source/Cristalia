@@ -499,7 +499,7 @@ cv.addEventListener('pointerdown',e=>joy={id:e.pointerId,x:e.clientX,y:e.clientY
 addEventListener('pointermove',e=>{if(joy&&e.pointerId==joy.id){const a=e.clientX-joy.x,b=e.clientY-joy.y,m=Math.max(40,Math.hypot(a,b));joy.dx=a/m;joy.dy=b/m}});
 ['pointerup','pointercancel'].forEach(n=>addEventListener(n,e=>{if(joy&&e.pointerId==joy.id)joy=null}));
 $('esq').addEventListener('pointerdown',e=>{e.preventDefault();rolar()});
-let mira=null;
+let mira=null,habAim=null,habMan=0; // habAim: arrasto do botão de habilidade; habMan: 1 = a habilidade foi mirada à mão
 $('atk').addEventListener('pointerdown',e=>{e.preventDefault();try{$('atk').setPointerCapture(e.pointerId)}catch(_){}mira={id:e.pointerId,x:e.clientX,y:e.clientY,f:0};atacar()});
 addEventListener('pointermove',e=>{if(!mira||e.pointerId!=mira.id)return;const a=e.clientX-mira.x,b=e.clientY-mira.y,m=Math.hypot(a,b);if(m>12){mira.f=1;if(jogando&&!h.morte&&!h.vit&&h.rol<=0){h.dx=a/m;h.dy=b/m}}});
 ['pointerup','pointercancel'].forEach(n=>addEventListener(n,e=>{if(mira&&e.pointerId==mira.id)mira=null}));
@@ -768,7 +768,7 @@ function desenhar(){
  cristais.forEach((c,i)=>{const x=10+i*11,k=c.pego?'#8ffcff':'#3a2c4d';R(g,k,x+2,23,2,2);R(g,k,x,25,6,5);R(g,k,x+2,30,2,2)});
  const alvo=h.local!='ilha'?null:tut?TUT[tut.p].alvo?.():cristais.filter(c=>!c.pego).sort((a,b)=>Math.hypot(a.x-h.x,a.y-h.y)-Math.hypot(b.x-h.x,b.y-h.y))[0]||{x:C,y:C},a=alvo?Math.atan2(alvo.y-h.y,alvo.x-h.x):0;
  if(alvo&&Math.hypot(alvo.x-h.x,alvo.y-h.y)>(tut?30:60))for(let i=0;i<4;i++)R(g,'#ffe27a',h.x-ox+Math.cos(a)*(26+i*2),h.y-oy-9+Math.sin(a)*(26+i*2),4-i,4-i);
- if(mira&&mira.f&&!h.morte)for(let i=1;i<=6;i++){const r=14+i*5,z=i>5?3:2;R(g,'#fff6d0',h.x-ox+h.dx*r-z/2,h.y-oy-8+h.dy*r-z/2,z,z)}
+ if((mira&&mira.f||habAim&&habAim.f)&&!h.morte)for(let i=1;i<=6;i++){const r=14+i*5,z=i>5?3:2;R(g,'#fff6d0',h.x-ox+h.dx*r-z/2,h.y-oy-8+h.dy*r-z/2,z,z)}
  if(joy){g.globalAlpha=.4;disco(g,joy.x/S|0,joy.y/S|0,18,18,'#fff');g.globalAlpha=.9;disco(g,joy.x/S+joy.dx*14|0,joy.y/S+joy.dy*14|0,7,7,'#ffe3a1');g.globalAlpha=1}}
 
 fundo($('mont'),botao(22,'#b98a3c','#ffe3a1','#7a5424',(x,c)=>{const q=contorno(16,16,y=>{for(let i=0;i<8;i++)R(y,CV.c,3+(i>>2),14-i,8,1);disco(y,8,6,4,3,CV.c);R(y,CV.c,9,6,5,5);R(y,CV.w,12,9,2,2);R(y,CV.u,13,9);R(y,CV.u,9,5,1,2);R(y,CV.c,6,1,2,3);R(y,CV.c,10,1,2,3);for(let i=0;i<11;i++)R(y,CV.m,4-(i>6?1:0),3+i,2,1);R(y,CV.m,6,3,4,1)});x.drawImage(q,c-9,c-9)}));
@@ -1727,7 +1727,7 @@ function vitoriaInv(){if(PG){PG.moedas+=400;salvar()}h.vida=5;aviso('Velmora foi
 /* ===== Cajado: ZOLTRAAK, BARREIRA e CATASTRAVIA ===== */
 const ehMago=()=>h.arma=='cajado';
 const magAlvos=r=>slimes.filter(s=>s.vida>0&&Math.hypot(s.x-h.x,s.y-h.y)<r).sort((p,q)=>Math.hypot(p.x-h.x,p.y-h.y)-Math.hypot(q.x-h.x,q.y-h.y));
-function zoltraak(){const al=magAlvos(190)[0];let dx=al?al.x-h.x:h.dx,dy=al?al.y-h.y:h.dy;const m=Math.hypot(dx,dy)||1;dx/=m;dy/=m;h.dx=dx;h.dy=dy;h.zol={dx,dy,v:22};const P=tem('podArq');h.c1=P?120:180;
+function zoltraak(){const al=habMan?null:magAlvos(190)[0];let dx=al?al.x-h.x:h.dx,dy=al?al.y-h.y:h.dy;const m=Math.hypot(dx,dy)||1;dx/=m;dy/=m;h.dx=dx;h.dy=dy;h.zol={dx,dy,v:22};const P=tem('podArq');h.c1=P?120:180;
  for(const s of magAlvos(235)){const a=(s.x-h.x)*dx+(s.y-h.y)*dy,l=Math.abs((s.x-h.x)*dy-(s.y-h.y)*dx);if(a>0&&l<(P?55:32))golpeHab(s,P?8:4,dx,dy,4,0)}som(180,.35,'sawtooth');setTimeout(()=>som(900,.2,'triangle'),60)}
 function barreira(){h.esc=tem('relNor')?360:240;h.c2=720;som(700,.25,'triangle');setTimeout(()=>som(1050,.3,'triangle'),90)}
 function catastravia(){if(!jogando||tut||preso()||aberto||painel||(h.mg||0)<100)return;const al=magAlvos(230).slice(0,14);if(!al.length)return aviso('Nenhum inimigo por perto.');h.mg=0;h.cat=45;h.raios=al.map(s=>({x:s.x,y:s.y}));h.inv=60;for(const s of al)golpeHab(s,10,s.x-h.x,s.y-h.y,3,0);som(120,.6,'sawtooth');setTimeout(()=>som(1200,.4,'triangle'),100)}
@@ -1751,7 +1751,7 @@ const kagLado=s=>{const m=Math.hypot(h.dx,h.dy)||1;return -h.dx/m*5-h.dy/m*s*6<0
 function kagGolpe(a,q){const e=Math.sin(Math.PI*Math.max(0,Math.min(1,(q-.1)/.65)))**.8,L=4+36*e,ax=Math.cos(a),ay=Math.sin(a),W=(2+10*Math.abs(ay))*Math.min(1,e*3);
  for(const s of(h.kl?[h.kl]:[-1,1])){const px=-ay*s,py=ax*s,pt=(al,la)=>[ax*al+px*la,-11+.8*(ay*al+py*la)],O=pt(-5,6),E=pt(L,9),C=pt((L-5)/2,2*W-7.5),dx=E[0]-O[0],dy=E[1]-O[1],lc2=dx*dx+dy*dy||1,mx=(O[0]+E[0])/2,my=(O[1]+E[1])/2,cv=((C[0]-mx)*-dy+(C[1]-my)*dx)/lc2;
   tent(g,O[0],O[1],E[0],E[1],cv,5);if(e>.5)R(g,'#fff',Math.round(E[0])-1,Math.round(E[1])-1,2,2)}}
-function kagPerfurar(){const al=slimes.slice().sort((p,q)=>Math.hypot(p.x-h.x,p.y-h.y)-Math.hypot(q.x-h.x,q.y-h.y))[0];let dx=h.dx,dy=h.dy;if(al&&Math.hypot(al.x-h.x,al.y-h.y)<120){dx=al.x-h.x;dy=al.y-h.y}
+function kagPerfurar(){const al=slimes.slice().sort((p,q)=>Math.hypot(p.x-h.x,p.y-h.y)-Math.hypot(q.x-h.x,q.y-h.y))[0];let dx=h.dx,dy=h.dy;if(!habMan&&al&&Math.hypot(al.x-h.x,al.y-h.y)<120){dx=al.x-h.x;dy=al.y-h.y}
  const m=Math.hypot(dx,dy)||1;h.dx=h.ddx=dx/m;h.dy=h.ddy=dy/m;h.kp=24;h.c1=110;som(180,.25,'sawtooth');
  for(const s of slimes){const a=s.x-h.x,b=s.y-h.y,fr=a*h.dx+b*h.dy;if(fr>0&&fr<115&&Math.abs(a*h.dy-b*h.dx)<18)golpeHab(s,4,h.dx,h.dy,6,0)}}
 function kagGarras(){const al=slimes.filter(s=>Math.hypot(s.x-h.x,s.y-h.y)<110).slice(0,6);
@@ -1769,7 +1769,7 @@ function kagFx(ox,oy){const x=h.x-ox,y=h.y-oy;
   if(h.dy>-.7){R(g,'#14101a',x-5,y-10,10,4);for(let i=-4;i<5;i+=2)R(g,'#e8e0e0',x+i,y-8,1,1);R(g,'#ff1020',x+1,y-13,3,2);R(g,'#fff',x+2,y-13,1,1)}}}
 const dagaHab=()=>h.arma=='cajado'||h.arma=='kagune'||h.arma=='vibora'||h.arma=='sombrias'||h.arma=='monarca'||h.arma=='duais';
 function hab1(){if(preso()||aberto||painel||!dagaHab()||h.c1>0)return;if(ehMago())return zoltraak();if(ehKag())return kagPerfurar();
- const al=slimes.filter(s=>Math.hypot(s.x-h.x,s.y-h.y)<170).sort((p,q)=>Math.hypot(p.x-h.x,p.y-h.y)-Math.hypot(q.x-h.x,q.y-h.y))[0];
+ const al=habMan?null:slimes.filter(s=>Math.hypot(s.x-h.x,s.y-h.y)<170).sort((p,q)=>Math.hypot(p.x-h.x,p.y-h.y)-Math.hypot(q.x-h.x,q.y-h.y))[0];
  let dx=h.dx,dy=h.dy;if(al){dx=al.x-h.x;dy=al.y-h.y}const m=Math.hypot(dx,dy)||1;h.ddx=dx/m;h.ddy=dy/m;h.dx=h.ddx;h.dy=h.ddy;h.did=(h.did|0)+1;
  h.dash=Math.min(16,Math.max(8,Math.round(m/4.4)+3));h.c1=h.arma=='monarca'||h.arma=='duais'?90:120;h.montado=0;h.atk=h.fila=0;som(420,.15,'sawtooth')}
 function hab2(){if(preso()||aberto||painel||!dagaHab()||h.c2>0)return;if(ehMago())return barreira();if(ehKag())return kagGarras();h.flur=48;h.c2=h.arma=='monarca'||h.arma=='duais'?180:240;h.montado=0;h.atk=h.fila=0;som(520,.2,'sawtooth')}
@@ -1816,7 +1816,14 @@ function dropBoss(k){if(!PG||tut)return;const novos=[];let extra=0;
 function dropPoder(){if(!PG||tut||Math.random()>=.1)return;if(h.tenho.includes('podArq')){PG.moedas+=300;aviso('Poder repetido: +300 moedas.')}else{h.tenho.push('podArq');aviso('RARO: você obteve o Poder de Velmora!')}guardar();atualizarBarra();som(1400,.5,'triangle')}
 function dropVibora(){if(Math.random()<.5){if(!h.armas.includes('vibora')){h.armas.push('vibora');const i=h.barra.indexOf(null);if(i>=0)h.barra[i]='vibora';atualizarBarra();aviso('O Víbora derrubou as Adagas do Víbora! Equipe e use DASH e CORTES.')}else{PG.moedas+=150;aviso('O Víbora derrubou uma adaga extra: +150 moedas.')}}else aviso('O Víbora não largou a adaga... tente de novo.')}
 {const st=document.createElement('style');st.textContent='#hab1,#hab2{display:none;position:fixed;z-index:5;width:56px;height:56px;border-radius:50%;border:3px solid #7dffa8;background:#0e1f1a;color:#7dffa8;font:700 10px Cinzel,Georgia,serif;touch-action:none;bottom:calc(92px + env(safe-area-inset-bottom));-webkit-tap-highlight-color:transparent}#hab1{right:calc(192px + env(safe-area-inset-right))}#hab2{right:calc(254px + env(safe-area-inset-right))}.menu #hab1,.menu #hab2{display:none!important}@media (orientation:landscape) and (max-height:520px){#hab1,#hab2{bottom:calc(16px + env(safe-area-inset-bottom));width:48px;height:48px}#hab1{right:calc(178px + env(safe-area-inset-right))}#hab2{right:calc(232px + env(safe-area-inset-right))}}';document.head.appendChild(st);
- for(const[id,f]of[['hab1',()=>hab1()],['hab2',()=>hab2()]]){const b=document.createElement('button');b.id=id;b.addEventListener('pointerdown',e=>{e.preventDefault();f()});document.body.appendChild(b)}}
+ for(const[id,f]of[['hab1',()=>hab1()],['hab2',()=>hab2()]]){const b=document.createElement('button');b.id=id;
+  // hab1 (DASH / ZOLTRAAK / PERFURAR): toque = usa na hora (mira sozinha); segurar e arrastar = escolhe a direção e usa ao soltar
+  if(id=='hab1')b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}habAim={id:e.pointerId,x:e.clientX,y:e.clientY,f:0,ax:0,ay:0}});
+  else b.addEventListener('pointerdown',e=>{e.preventDefault();f()});
+  document.body.appendChild(b)}
+ addEventListener('pointermove',e=>{const a=habAim;if(!a||e.pointerId!=a.id)return;const x=e.clientX-a.x,y=e.clientY-a.y,m=Math.hypot(x,y);if(m>12){a.f=1;a.ax=x/m;a.ay=y/m;if(jogando&&!h.morte&&!h.vit&&h.rol<=0){h.dx=a.ax;h.dy=a.ay}}});
+ addEventListener('pointerup',e=>{const a=habAim;if(!a||e.pointerId!=a.id)return;habAim=null;if(a.f){h.dx=a.ax;h.dy=a.ay;habMan=1;try{hab1()}finally{habMan=0}}else hab1()});
+ addEventListener('pointercancel',e=>{if(habAim&&e.pointerId==habAim.id)habAim=null})}
 addEventListener('keydown',e=>{if(e.repeat)return;if(e.code=='KeyQ')hab1();if(e.code=='KeyR')hab2()});
 
 /* ===== v2.3 ARISE: invoca Igris, Beru e Tank ===== */
