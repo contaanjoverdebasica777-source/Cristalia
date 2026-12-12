@@ -1982,13 +1982,37 @@ requestAnimationFrame(loop);
     h.anda ? 1 : 0, Math.max(0, h.atk | 0), h.dur | 0, h.combo | 0, Math.max(0, h.rol | 0),
     h.arma, h.montado ? 1 : 0, h.eq.armadura ? 1 : 0, h.morte ? 1 : 0, h.furia > 0 ? 1 : 0, h.kl | 0
   ];
-  const manda = m => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); };
+  const BUFFER_MAX = 16000;   // bytes parados na fila de envio; acima disso, pacotes de posição são pulados
+  let ultimoRx = 0, iniciouEm = 0;
+  // solta=true: pacote descartável (o próximo substitui). Devolve true se foi enviado.
+  const manda = (m, solta) => {
+    if (!ws || ws.readyState !== 1) return false;
+    if (solta && ws.bufferedAmount > BUFFER_MAX) return false;
+    ws.send(JSON.stringify(m));
+    return true;
+  };
 
   function conectar() {
-    ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
-    ws.onopen = () => { espera = 500; assinatura = ''; manda({ t: 'p', h: performance.now() }); };
-    ws.onmessage = e => receber(JSON.parse(e.data));
-    ws.onclose = () => { outros.clear(); papel = null; ping = null; setTimeout(conectar, espera); espera = Math.min(8000, espera * 2); };
+    const sock = ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+    iniciouEm = ultimoRx = performance.now();
+    // sock !== ws: evento de um socket antigo que já foi trocado; ignora
+    sock.onopen = () => { if (sock !== ws) return; espera = 500; ultimoRx = performance.now(); assinatura = ''; manda({ t: 'p', h: performance.now() }); };
+    sock.onmessage = e => { if (sock !== ws) return; ultimoRx = performance.now(); receber(JSON.parse(e.data)); };
+    sock.onclose = () => { if (sock !== ws) return; outros.clear(); papel = null; ping = null; setTimeout(conectar, espera); espera = Math.min(8000, espera * 2); };
+  }
+
+  // conexão "meio morta" (troca de Wi-Fi/4G): o navegador não avisa, então eu mesmo troco o socket
+  function reconectar() {
+    const velho = ws; ws = null;
+    try { velho && velho.close(); } catch {}
+    outros.clear(); papel = null; ping = null; assinatura = '';
+    conectar();
+  }
+  function vigiarConexao() {
+    if (document.hidden || !ws) return;
+    const agora = performance.now();
+    if (ws.readyState === 1 && agora - ultimoRx > 7000) reconectar();      // nem o pong de 3 s voltou
+    else if (ws.readyState === 0 && agora - iniciouEm > 8000) reconectar(); // preso conectando
   }
 
   // Gera os sprites de outro jogador sem mexer nos do jogador local.
@@ -2043,7 +2067,7 @@ requestAnimationFrame(loop);
   const CAMPOS = ['i', 'x', 'y', 'vida', 'mx', 'f', 'hit', 'b', 'est', 'inv', 'gh', 'dg', 'dim', 'manso', 'sit', 'up',
     'st', 'tm', 'aa', 'f2', 'ativo', 'cd', 'fl', 'v', 'r', 'n', 'pz', 'rays', 'onda', 'marcas'];
   const PERTO = 260;
-  let fotoEm = 0, fotoAntes = '', serie = 0;
+  let fotoEm = 0, fotoAntes = '', serie = 0, fotoRecebida = 0;
   const prefixo = Math.random().toString(36).slice(2, 6);
   const convidado = () => !!papel && !papel.host && papel.o > 0;
   const dono = () => !!papel && papel.host && papel.o > 0;
@@ -2065,15 +2089,17 @@ requestAnimationFrame(loop);
   function copiar(lista) {
     if (!convidado()) return;
     const antigos = new Map(slimes.filter(s => s.i).map(s => [s.i, s])), agora = performance.now();
+    const intervalo = Math.min(130, Math.max(50, agora - fotoRecebida)); fotoRecebida = agora;
     pedir(slimes.filter(s => !s.i && (papel.sincronizado || s.b === 2))); // chefe de missão pede já na chegada
     const nova = lista.map(d => {
       let s = antigos.get(d.i);
-      if (!s) return { ...d, kx: 0, ky: 0, tx: d.x, ty: d.y, base: d.vida };
+      if (!s) return { ...d, kx: 0, ky: 0, tx: d.x, ty: d.y, ix: d.x, iy: d.y, t0: agora, dur: intervalo, base: d.vida };
       antigos.delete(d.i);
       const { x, y, vida, hit, ...resto } = d;
       Object.assign(s, resto);
+      s.ix = s.x; s.iy = s.y; s.t0 = agora; s.dur = intervalo; // parte de onde está agora e chega na foto nova no tempo de uma foto
       s.tx = x; s.ty = y; s.hit = Math.max(s.hit, hit);
-      if (Math.hypot(x - s.x, y - s.y) > 60) { s.x = x; s.y = y; }
+      if (Math.hypot(x - s.x, y - s.y) > 60) { s.x = x; s.y = y; s.ix = x; s.iy = y; }
       if (!(vida > s.vida && agora - (s.golpeEm || 0) < 500)) s.vida = s.base = vida;
       return s;
     });
@@ -2145,7 +2171,12 @@ requestAnimationFrame(loop);
   // dono: cada monstro persegue o jogador mais próximo, seja quem for
   function ia(s, a, b, d) {
     if (convidado()) {
-      s.x += (s.tx - s.x) * .35 || 0; s.y += (s.ty - s.y) * .35 || 0;
+      if (s.t0 === undefined) { s.x += (s.tx - s.x) * .35 || 0; s.y += (s.ty - s.y) * .35 || 0; }
+      else {
+        const k = Math.min(1, (performance.now() - s.t0) / s.dur);
+        const nx = s.ix + (s.tx - s.ix) * k, ny = s.iy + (s.ty - s.iy) * k;
+        if (Number.isFinite(nx + ny)) { s.x = nx; s.y = ny; }
+      }
       if (s.tm > 0) s.tm--;
       perigos(s, d);
       return;
@@ -2198,6 +2229,7 @@ requestAnimationFrame(loop);
 
   function enviarFoto(agora) {
     if (!dono() || agora - fotoEm < 66) return;
+    if (!ws || ws.readyState !== 1 || ws.bufferedAmount > BUFFER_MAX * 2) return; // fila cheia: espera o próximo quadro
     const txt = JSON.stringify({ t: 'm', l: (slimes.forEach(darId), slimes.slice(0, 80).map(foto)) }, arred);
     if (txt === fotoAntes && agora - fotoEm < 900) return;
     fotoAntes = txt; fotoEm = agora;
@@ -2272,7 +2304,7 @@ requestAnimationFrame(loop);
       ultimo = JSON.stringify(s); enviadoEm = agora;
     } else if (area && agora - enviadoEm >= ENVIO_MS) {
       const s = meuEstado(), txt = JSON.stringify(s);
-      if (txt !== ultimo || agora - enviadoEm >= VIVO_MS) { manda({ t: 's', s }); ultimo = txt; enviadoEm = agora; }
+      if (txt !== ultimo || agora - enviadoEm >= VIVO_MS) { if (manda({ t: 's', s }, true)) { ultimo = txt; enviadoEm = agora; } }
     }
     if (!jogando) tg.clearRect(0, 0, innerWidth, innerHeight);
     if (area) enviarFoto(agora);
@@ -2332,7 +2364,7 @@ requestAnimationFrame(loop);
 
   const atualizarOriginal = atualizar;
   atualizar = function () { atualizarOriginal(); passo(); };
-  setInterval(() => manda({ t: 'p', h: performance.now() }), 3000);
+  setInterval(() => { vigiarConexao(); manda({ t: 'p', h: performance.now() }); }, 3000);
   conectar();
 })();
 </script>
