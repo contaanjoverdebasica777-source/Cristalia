@@ -769,6 +769,7 @@ function desenhar(){
  const alvo=h.local!='ilha'?null:tut?TUT[tut.p].alvo?.():cristais.filter(c=>!c.pego).sort((a,b)=>Math.hypot(a.x-h.x,a.y-h.y)-Math.hypot(b.x-h.x,b.y-h.y))[0]||{x:C,y:C},a=alvo?Math.atan2(alvo.y-h.y,alvo.x-h.x):0;
  if(alvo&&Math.hypot(alvo.x-h.x,alvo.y-h.y)>(tut?30:60))for(let i=0;i<4;i++)R(g,'#ffe27a',h.x-ox+Math.cos(a)*(26+i*2),h.y-oy-9+Math.sin(a)*(26+i*2),4-i,4-i);
  if((mira&&mira.f||habAim&&habAim.f)&&!h.morte)for(let i=1;i<=6;i++){const r=14+i*5,z=i>5?3:2;R(g,'#fff6d0',h.x-ox+h.dx*r-z/2,h.y-oy-8+h.dy*r-z/2,z,z)}
+ if(jogando&&!h.morte)setaMissao(ox,oy);
  if(joy){g.globalAlpha=.4;disco(g,joy.x/S|0,joy.y/S|0,18,18,'#fff');g.globalAlpha=.9;disco(g,joy.x/S+joy.dx*14|0,joy.y/S+joy.dy*14|0,7,7,'#ffe3a1');g.globalAlpha=1}}
 
 fundo($('mont'),botao(22,'#b98a3c','#ffe3a1','#7a5424',(x,c)=>{const q=contorno(16,16,y=>{for(let i=0;i<8;i++)R(y,CV.c,3+(i>>2),14-i,8,1);disco(y,8,6,4,3,CV.c);R(y,CV.c,9,6,5,5);R(y,CV.w,12,9,2,2);R(y,CV.u,13,9);R(y,CV.u,9,5,1,2);R(y,CV.c,6,1,2,3);R(y,CV.c,10,1,2,3);for(let i=0;i<11;i++)R(y,CV.m,4-(i>6?1:0),3+i,2,1);R(y,CV.m,6,3,4,1)});x.drawImage(q,c-9,c-9)}));
@@ -1069,6 +1070,35 @@ const anterior=id=>{const l=listaDe(id),i=l?l.indexOf(id):-1;return i>0?l[i-1]:n
 const proxima=id=>{const l=listaDe(id),i=l?l.indexOf(id):-1;return i>=0&&i<l.length-1?l[i+1]:null};
 // saves antigos: quem já começou ou concluiu uma missão continua com ela liberada
 const liberada=id=>{const a=anterior(id);if(!a||!PG)return true;const m=mi(id);return mi(a).nv>=1||m.fase>0||m.nv>0};
+/* Setinha amarela: aponta para o NPC da missão atual da cidade (pegar ou entregar). Terminou uma, aponta para a próxima. */
+function alvoMissao(){
+  if(!PG)return null;
+  const L=h.local=='vila'?VILA:h.local=='cidade'?CIDADE:h.local=='ghoul'?GHOUL:null;
+  if(!L||!L.npcs)return null;
+  const ordem=ORDEM.find(o=>o.some(id=>L.npcs.some(n=>n.id==id)));
+  if(!ordem)return null;
+  for(const id of ordem){
+    const m=mi(id),n=L.npcs.find(n=>n.id==id);
+    if(!n)continue;
+    if(m.fase==2)return n;              // pronta: vai entregar
+    if(m.nv==0)return m.fase==0?n:null; // primeira ainda não feita: vai pegar (em andamento = sem seta)
+  }
+  return null;
+}
+function setaMissao(ox,oy){
+  const n=alvoMissao();if(!n)return;
+  const sx=n.x-ox,sy=n.y-oy,pulo=Math.sin(t*.12)*2;
+  let x,y,ang;
+  if(sx>10&&sx<VW-10&&sy>26&&sy<VH-10){x=sx;y=sy-24+pulo;ang=Math.PI/2}   // na tela: pula em cima do NPC
+  else{                                                                   // fora da tela: gruda na borda apontando
+    const dx=sx-VW/2,dy=sy-VH/2,d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d;
+    const k=Math.min((VW/2-14)/(Math.abs(ux)||1e-6),(VH/2-14)/(Math.abs(uy)||1e-6));
+    x=VW/2+ux*k+ux*pulo;y=VH/2+uy*k+uy*pulo;ang=Math.atan2(uy,ux);
+  }
+  g.save();g.translate(x|0,y|0);g.rotate(ang);g.lineJoin='round';
+  g.beginPath();g.moveTo(8,0);g.lineTo(-1,-7);g.lineTo(-1,-3);g.lineTo(-8,-3);g.lineTo(-8,3);g.lineTo(-1,3);g.lineTo(-1,7);g.closePath();
+  g.fillStyle='#ffd23c';g.fill();g.lineWidth=1.6;g.strokeStyle='#5a3a00';g.stroke();g.restore();
+}
 const nomeNpc=id=>{for(const L of[VILA,CIDADE,GHOUL]){const n=L&&L.npcs&&L.npcs.find(n=>n.id==id);if(n)return n.nome}return''};
 function aviso(txt){const el=$('aviso');el.textContent=txt;el.style.display='block';clearTimeout(avisoT);avisoT=setTimeout(()=>el.style.display='none',3500)}
 function coletGhoul(){if(!GHOUL)return;bonusGhoul();for(const[id,tp]of[['ccg','v'],['mascara','m'],['moradora','z']]){const m=mi(id);if(m.fase==1)for(const p of GHOUL.col[id].slice(m.n,metaM(id)))colet.push({...p,t:tp,pego:false})}}
@@ -2255,34 +2285,42 @@ requestAnimationFrame(loop);
   /* ===== chat ===== */
   const estilo = document.createElement('style');
   estilo.textContent = `
-  #chatbt{position:fixed;z-index:4;left:10px;bottom:calc(92px + env(safe-area-inset-bottom));width:48px;height:48px;border:3px solid #c99a6b;border-radius:10px;background:#2a1c3d;font-size:22px}
-  #chatlog{position:fixed;z-index:4;left:10px;bottom:calc(148px + env(safe-area-inset-bottom));max-width:min(72vw,360px);pointer-events:none;font:13px "Trebuchet MS",sans-serif;color:#fff}
-  #chatlog div{background:rgba(27,20,48,.78);border-radius:6px;padding:3px 7px;margin-top:3px;overflow-wrap:anywhere}
+  #chatbt{position:fixed;z-index:4;left:10px;bottom:calc(92px + env(safe-area-inset-bottom));width:58px;height:58px;border:3px solid #c99a6b;border-radius:12px;background:#2a1c3d;font-size:28px}
+  #chatlog{position:fixed;z-index:4;left:10px;bottom:calc(156px + env(safe-area-inset-bottom));max-width:min(86vw,440px);pointer-events:none;font:15px "Trebuchet MS",sans-serif;color:#fff}
+  #chatlog div{background:rgba(27,20,48,.78);border-radius:6px;padding:5px 10px;margin-top:4px;overflow-wrap:anywhere}
   #chatlog b{color:#ffe27a}
+  #chatlog div.velha{display:none}
+  #chatlog.aberto{pointer-events:auto;bottom:auto;top:calc(112px + env(safe-area-inset-top));left:8px;right:8px;margin:auto;max-width:480px;max-height:46vh;overflow-y:auto;-webkit-overflow-scrolling:touch;background:rgba(20,14,40,.94);border:2px solid #b9955a;border-radius:10px;padding:6px 8px;font-size:16px}
+  #chatlog.aberto div.velha{display:block}
+  #chatlog.aberto:empty::before{content:"Nenhuma mensagem ainda.";color:#bfae8a;font-size:14px}
   #chatform{display:none;position:fixed;z-index:9;left:8px;right:8px;margin:auto;max-width:480px;top:calc(52px + env(safe-area-inset-top));gap:6px}
   #chatform input{flex:1;min-width:0;padding:10px;font:16px "Trebuchet MS",sans-serif;background:#150f33;color:#f5e6c0;border:2px solid #b9955a;border-radius:8px;user-select:text;-webkit-user-select:text}
-  #chatform button{padding:0 14px;font:bold 14px monospace;border:0;border-radius:8px;background:#ffd977;color:#2a1c3d}
+  #chatform button{padding:0 18px;font:bold 16px monospace;border:0;border-radius:8px;background:#ffd977;color:#2a1c3d}
   .menu #chatbt,.menu #chatlog,.menu #chatform{display:none!important}`;
   document.head.appendChild(estilo);
   const chatbt = document.createElement('button'), chatlog = document.createElement('div'), chatform = document.createElement('form');
   chatbt.id = 'chatbt'; chatbt.textContent = '💬'; chatbt.setAttribute('aria-label', 'Abrir chat');
   chatlog.id = 'chatlog'; chatform.id = 'chatform';
-  chatform.innerHTML = '<input maxlength="120" placeholder="Escreva e toque em Enviar" autocomplete="off" enterkeyhint="send"><button>Enviar</button>';
+  chatform.innerHTML = '<input maxlength="120" placeholder="Escreva e toque em Enviar" autocomplete="off" enterkeyhint="send"><button>Enviar</button><button type="button" class="x" aria-label="Fechar chat">✕</button>';
   document.body.append(chatlog, chatbt, chatform);
   const campo = chatform.querySelector('input'), falas = new Map();
-  const abrirChat = () => { chatform.style.display = 'flex'; for (const k in tec) tec[k] = 0; joy = null; campo.focus(); };
-  const fecharChat = () => { chatform.style.display = 'none'; campo.value = ''; campo.blur(); };
+  const abrirChat = () => { chatform.style.display = 'flex'; chatlog.classList.add('aberto'); chatlog.scrollTop = chatlog.scrollHeight; for (const k in tec) tec[k] = 0; joy = null; campo.focus(); };
+  const fecharChat = () => { chatform.style.display = 'none'; chatlog.classList.remove('aberto'); campo.value = ''; campo.blur(); };
   function mostrar(id, quem, texto) {
     const linha = document.createElement('div'), b = document.createElement('b');
     b.textContent = quem + ': ';
     linha.append(b, document.createTextNode(texto));
     chatlog.appendChild(linha);
-    while (chatlog.children.length > 5) chatlog.firstChild.remove();
-    setTimeout(() => linha.remove(), 12000);
+    while (chatlog.children.length > 60) chatlog.firstChild.remove(); // guarda as últimas 60 mensagens
+    const vivas = [...chatlog.children].filter(l => !l.classList.contains('velha'));
+    while (vivas.length > 6) vivas.shift().classList.add('velha');    // fechado: só as 6 mais novas
+    setTimeout(() => linha.classList.add('velha'), 12000);             // fechado: some depois de 12 s (continua no histórico)
+    if (chatlog.classList.contains('aberto')) chatlog.scrollTop = chatlog.scrollHeight;
     falas.set(id, { texto, ate: performance.now() + 5000 });
   }
-  for (const el of [chatbt, chatform]) el.addEventListener('pointerdown', e => e.stopPropagation());
+  for (const el of [chatbt, chatform, chatlog]) el.addEventListener('pointerdown', e => e.stopPropagation());
   chatbt.addEventListener('click', () => (chatform.style.display === 'flex' ? fecharChat() : abrirChat()));
+  chatform.querySelector('.x').addEventListener('click', fecharChat);
   chatform.addEventListener('submit', e => {
     e.preventDefault();
     const texto = campo.value.trim();
