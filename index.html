@@ -209,6 +209,7 @@ h2{font:700 22px Cinzel,Georgia,serif;letter-spacing:.14em;text-transform:upperc
  #mont{bottom:calc(144px + env(safe-area-inset-bottom))!important}
  #falar{bottom:calc(140px + env(safe-area-inset-bottom))!important}
 }
+.fj-mats{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px}
 </style>
 <style>#inv{touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}#inv .grade{touch-action:pan-y;overscroll-behavior:contain}@media (orientation:portrait){#inv .esquerda{flex:1 0 260px;min-height:260px}}</style>
 </head>
@@ -284,7 +285,7 @@ function reiniciar(){let a0='espada',pj=null;try{pj=dados.lista[dados.atual];if(
  h={x:C,y:C+20,dx:0,dy:1,vida:5,inv:0,atk:0,anda:0,dur:18,combo:0,fila:0,jan:0,rol:0,cd:0,pose:0,morte:0,vit:0,brilho:0,arma:a0,golpes:0,local:'ilha',tele:0,titulo:0,montaria:!tut&&!!pj&&pj.montaria=='cavalo',montado:0,cavcd:0,armas:[a0],tenho:[],barra:[a0,'pocao',null,null,null],qtd:{pocao:3,maca:2},eq:{armadura:null,anel:null,r1:null,r2:null}};
  PG=pj?(pj.prog=pj.prog||novoProg(a0)):null;
  if(!tut&&PG){h.armas=PG.armas.slice();h.tenho=PG.tenho.slice();h.qtd={...PG.qtd};h.barra=PG.barra.slice();h.eq={...PG.eq};h.arma=h.armas.includes(PG.arma)?PG.arma:a0}
- if(!tut&&PG&&!h.armas.includes('duais')){const J=['sombrias','monarca'],pos=h.barra.findIndex(v=>J.includes(v)),eqp=J.includes(h.arma),lv=Math.max(...J.map(nv));h.armas=h.armas.filter(k=>!J.includes(k));h.armas.push('duais');h.barra=h.barra.map(v=>J.includes(v)?null:v);const j=pos>=0?pos:h.barra.indexOf(null);if(j>=0)h.barra[j]='duais';if(lv)(PG.niv=PG.niv||{}).duais=lv;if(eqp||!h.armas.includes(h.arma))h.arma='duais'}
+  if(!tut&&PG&&!PG.duaisOk){PG.duaisOk=1;if(h.armas.includes('duais')){h.armas=h.armas.filter(k=>k!='duais');for(const k of ['sombrias','monarca'])if(!h.armas.includes(k))h.armas.push(k);const p=h.barra.indexOf('duais');if(p>=0)h.barra[p]='sombrias';const v=h.barra.indexOf(null);if(v>=0&&!h.barra.includes('monarca'))h.barra[v]='monarca';if(h.arma=='duais')h.arma='sombrias'}}
  aberto=false;painel=null;fecharDlg();atualizarBarra();part=[];flechas=[];principais.forEach(c=>c.pego=false);slimes=[];montarColet();
  for(const c of cristais)for(let i=0;i<3;i++)slimes.push({x:c.x+(i-1)*18,y:c.y+(i%2?20:-14),vida:2,f:rnd()*6,hit:0,kx:0,ky:0})
  if(tut)passo(0);faixaTut()}
@@ -366,7 +367,7 @@ function fxHabS(x,y){const K=h.arma=='duais'?1.9:1;
   g.globalAlpha=1;adaga(x+dx*8,y+dy*6,Math.atan2(dy,dx),PSOM[4]);adaga(x+dx*7+px*4,y+dy*5+py*3,Math.atan2(dy,dx),PSOM[3])}
  g.globalAlpha=1}
 
-const preso=()=>!jogando||h.pose>0||h.morte||h.vit||h.dash>0||h.flur>0;
+const preso=()=>!jogando||h.pose>0||h.morte||h.vit||h.dash>0||h.flur>0||h.bfc>0;
 function atacar(){if(preso()||aberto||h.rol>0)return;h.montado=0;if(h.atk>0){h.fila=1;return}h.combo=h.jan>0?(h.combo+1)%(ARMAS[h.arma].adaga?5:3):0;if(ARMAS[h.arma].arco)h.combo=0;if(h.arma=='kagune')h.kl=h.combo==2?0:(h.kp=-(h.kp||-1));h.dur=h.atk=Math.round((h.combo==(ARMAS[h.arma].adaga?4:2)?30:18)*ARMAS[h.arma].vel);h.fila=0;som(h.combo==(ARMAS[h.arma].adaga?4:2)?200:300+h.combo*90,.1,'sawtooth')}
 function disparar(){const m=Math.hypot(h.dx,h.dy)||1;flechas.push({x:h.x+h.dx/m*8,y:h.y-7+h.dy/m*6,vx:h.dx/m*4.2,vy:h.dy/m*4.2,v:46,mg:h.arma=='cajado'});som(240,.09,'triangle');som(700,.05,'square')}
 function rolar(){if(preso()||aberto||h.cd>0)return;h.montado=0;h.rol=18;h.cd=tem('armCac')?26:40;if(tem('relVib'))h.velVib=120;if(tut)tut.rolou++;h.atk=h.fila=0;fagulha(h.x,h.y,'#e8dcae',8);som(500,.12,'triangle')}
@@ -410,7 +411,7 @@ function resumoBonus(){if(!PG)return '';const L=[],A=ARMAS[h.arma]||{},ar=h.eq.a
  if(ar)L.push(`Bloqueio: <b>${virg(50+2.5*nv(ar))}%</b>`);
  if(tem('pena'))L.push(`Velocidade: <b>+${Math.round(((1.6+.02*nv('pena'))/1.25-1)*100)}%</b>`);
  if(tem('amuleto'))L.push(`Cura: <b>1 a cada ${virg(10-.5*nv('amuleto'))} s</b>`);
- if(R_)L.push(`Raça: <b style="color:${R_=='ghoul'?'#ff6b7d':'#c9a6ff'}">${R_=='ghoul'?'Ghoul':'Monarca'}</b>`);
+ if(R_)L.push(`Raça: <b style="color:${corRaca(R_)}">${nomeRaca(R_)}</b>`);
  return `<div class="resumo"><h4>Bônus ativos</h4>${L.join('<br>')}</div>`}
 function item(id,de,alvo,classe){return `<button class="${classe}" data-de="${de}" data-alvo="${alvo}" ${id?`data-id="${id}"`:''} style="background-image:url(${moldura})">${id?`<img src="${ICO[id]}" alt="${ITENS[id][0]}">`:''}${id&&ITENS[id][1]!='uso'&&nv(id)>0?`<i class="nvl${nv(id)>=10?' max':''}">${nv(id)>=10?'MAX':'Nv'+nv(id)}</i>`:''}${id in h.qtd?`<b>${h.qtd[id]}</b>`:''}</button>`}
 let iconeAtk='';
@@ -586,7 +587,7 @@ function atualizar(){t++;hud();habUI();bossHud();ariseUI();if(painel)return;
  h.brilho--;h.tele--;h.titulo--;
  let dx=(tec.KeyD||tec.ArrowRight||0)-(tec.KeyA||tec.ArrowLeft||0),dy=(tec.KeyS||tec.ArrowDown||0)-(tec.KeyW||tec.ArrowUp||0);
  if(joy){dx=joy.dx;dy=joy.dy}
- habTick();const m=h.dash>0||h.flur>0?0:Math.hypot(dx,dy);
+ habTick();const m=h.dash>0||h.flur>0||h.bfc>0?0:Math.hypot(dx,dy);
  if(h.rol>0){h.rol--;mover(h,h.dx*2.8,h.dy*2.8);if(t%3==0)fagulha(h.x,h.y,'#e8dcae',2)}
  else if(m>.15){const k=(h.furia>0?1.35:1)*(h.velVib>0?1.35:1)*(h.atk>0?.45:h.montado?(tem('pena')?2.6+.02*nv('pena'):2.2):tem('pena')?1.6+.02*nv('pena'):1.25)/Math.max(1,m);mover(h,dx*k,dy*k);if(h.atk<=0&&!(mira&&mira.f)){h.dx=dx/m;h.dy=dy/m}h.anda+=.16;if(t%(h.montado?6:12)==0)fagulha(h.x,h.y,'#d9c690',h.montado?2:1);if(h.montado&&t%14==0)som(110,.04,'triangle')}else h.anda=0;
  const AD2=ARMAS[h.arma].adaga,p=h.atk>0?1-h.atk/h.dur:0,forte=h.combo==(AD2?4:2),giro=AD2?h.combo==3:forte;
@@ -638,7 +639,7 @@ let sprites,poses;
 function refazer(){sprites=faz(0);poses={'-1':faz(-1),1:faz(1),2:faz(2)}}
 function linha(x0,y0,x1,y1,c,e){const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0),1);for(let i=0;i<=n;i++)R(g,c,Math.round(x0+(x1-x0)*i/n-e/2),Math.round(y0+(y1-y0)*i/n-e/2),e,e)}
 function braco(a,b,c,d){linha(a,b,c,d,PAL.k,3);linha(a,b,c,d,PAL.D,2);if(h.eq.armadura){const mx=(a+c)/2,my=(b+d)/2;linha(a,b,mx,my,PAL.k,4);linha(a,b,mx,my,arm1().b,2)}R(g,PAL.s,c-1,d-1,2,2)}
-function espada(x,y,a,sd=1,z=.8){const c=Math.cos(a),n=Math.sin(a),p=(r,o=0)=>[x+c*r-n*o,y+n*r+c*o];
+function espada(x,y,a,sd=1,z=.8){if(h.arma=='blackflash')return;const c=Math.cos(a),n=Math.sin(a),p=(r,o=0)=>[x+c*r-n*o,y+n*r+c*o];
  if(ARMAS[h.arma].arco)return arco(x,y,a,0);
  if(ARMAS[h.arma].adaga)return adaga(x,y,a);
  if(ARMAS[h.arma].foice){const P=(r,o=0)=>p(r*z,o*z*sd),B=[[21,0],[23,4],[23,8],[21,12],[17,15],[12,16]],W=[2,2,2,1,1];
@@ -706,7 +707,7 @@ function montado(x,y){const dir=h.dx<0?-1:1,d=Math.abs(h.dx)>=Math.abs(h.dy)?2:h
  else{g.drawImage(cavTrasCab,-9,-29+parado);cavaleiro(0,-26);g.drawImage(cavTras[f],-9,-26);
   for(const l of[-1,1]){const px=l<0?-9:6;R(g,PAL.k,px,-13,4,8);R(g,PAL.D,px+1,-12,2,4);R(g,'#5a3348',px+1,-8,2,2)}}
  g.restore()}
-function heroi(x,y){if(h.inv>0&&!(h.dash>0||h.flur>0)&&!h.morte&&!h.pose&&!h.vit&&t%8<4)return;if(h.montado)return montado(x,y);const sent=jogando&&h.local=='mar'&&!h.morte&&!h.rol&&!h.pose&&!h.vit;if(!sent)sombra(x,y,h.rol>0?9:7);
+function heroi(x,y){if(h.inv>0&&!(h.dash>0||h.flur>0||h.bfq>0||h.bfc>0)&&!h.morte&&!h.pose&&!h.vit&&t%8<4)return;if(h.montado)return montado(x,y);const sent=jogando&&h.local=='mar'&&!h.morte&&!h.rol&&!h.pose&&!h.vit;if(!sent)sombra(x,y,h.rol>0?9:7);
  const festa=h.vit>40,dir=h.dx<0?-1:1;
  let d=Math.abs(h.dx)>=Math.abs(h.dy)?2:h.dy<0?1:0;if(festa||h.morte)d=0;if(h.vit&&!festa)d=[0,2,1,2][(h.vit/5|0)%4];
  const anda=!sent&&h.anda&&!festa&&!h.morte,f=anda?[1,0,2,0][(h.anda*1.3|0)%4]:0,sw=anda?Math.sin(h.anda*1.6)*3:0,p=h.atk>0?1-h.atk/h.dur:0;
@@ -743,14 +744,14 @@ function heroi(x,y){if(h.inv>0&&!(h.dash>0||h.flur>0)&&!h.morte&&!h.pose&&!h.vit
  const corpo=()=>{if(ehKag()&&d!=1)kagIdle();g.save();if(d==2&&dir<0)g.scale(-1,1);g.drawImage((sem?poses[sem]:sprites)[d][f],-8,-18);if(h.eq.armadura){if(d==0)placas(g,0,0);else if(d==2)placasLado(g,dir)}g.restore();if(ehKag()&&d==1)kagIdle();
   if(h.morte){R(g,PAL.s,-3,-12,1,2);R(g,PAL.s,2,-12,1,2);R(g,PAL.e,-4,-11,3,1);R(g,PAL.e,2,-11,3,1)}
   else if(t%160<7&&d!=1){const olhos=d==0?[-3,2]:[dir<0?-3:2];for(const o of olhos){R(g,PAL.s,o,-12,1,2);R(g,PAL.d,o,-11,1,1)}}
-  if(!h.morte&&d!=1&&PG&&PG.raca&&!(t%160<7)){const ol=d==0?[-3,2]:[dir<0?-3:2];if(PG.raca=='ghoul'){const o=ol[ol.length-1];R(g,'#0d0508',o,-12,1,2);R(g,'#ff1a3a',o,-11,1,1)}else for(const o of ol){R(g,'#f2d8ff',o,-12,1,1);R(g,'#9a4fff',o,-11,1,1)}}};
+  if(!h.morte&&d!=1&&PG&&PG.raca&&!(t%160<7)){const ol=d==0?[-3,2]:[dir<0?-3:2];if(PG.raca=='ghoul'){const o=ol[ol.length-1];R(g,'#0d0508',o,-12,1,2);R(g,'#ff1a3a',o,-11,1,1)}else if(PG.raca=='monarca')for(const o of ol){R(g,'#f2d8ff',o,-12,1,1);R(g,'#9a4fff',o,-11,1,1)}else if(PG.raca=='human'&&PG.hv2)for(const o of ol){R(g,'#0b0410',o,-12,1,2);R(g,'#ff2a3a',o,-11,1,1)}}};
  if(d!=1)cachecol();
  if(h.atk>0){
   const base=Math.atan2(h.dy,h.dx),q=Math.max(0,Math.min(1,(p-.2)/.45)),e=ARMAS[h.arma].foice?q*q*(3-2*q):1-(1-q)**3;
   const F=ARMAS[h.arma].foice,em=k=>F?(h.combo==2?base+k*7.6:h.combo==1?base+2.3-k*4.6:base-2.3+k*4.6):h.combo==2?base+k*7:h.combo==1?base+1.6-k*3:base-1.6+k*3;
   const A=ARMAS[h.arma].arco,a=A?base:em(e),hx=d==2?0:Math.cos(a)<0?-5:5,hy=-6,alc=(h.combo==2?21:18)+ARMAS[h.arma].alc-28;
   const rastro=()=>{if(q<=0||p>.85)return;const N=F?24:14;for(let i=1;i<N;i++){const k=e-i*(F?.03:.045);if(k<0)break;const b=em(k);g.globalAlpha=(F?.65:.8)*(1-i/N);for(let r=F?11:9;r<(F?23:alc);r+=2)R(g,r>(F?19:alc-5)?'#fff':F?'#bff5dc':h.combo==2?'#ffd36b':'#8fe3ff',Math.cos(b)*r,-8+Math.sin(b)*r,2,2)}g.globalAlpha=1};
-  const arma=()=>{if(ehKr()){if(h.atk>0)kraGolpe(base,p);return}if(ehKag()){if(h.atk>0)kagGolpe(base,p);return}if(A)arco(hx,hy,a,p<.6?Math.min(1,p/.5):0);else{rastro();espada(hx,hy,a,h.combo==1?-1:1)}R(g,PAL.s,d==2?-1:hx<0?-6:4,-6,2,1)};
+  const arma=()=>{if(ehBF()){if(h.atk>0)bfGolpe(base,p);return}if(ehKr()){if(h.atk>0)kraGolpe(base,p);return}if(ehKag()){if(h.atk>0)kagGolpe(base,p);return}if(A)arco(hx,hy,a,p<.6?Math.min(1,p/.5):0);else{rastro();espada(hx,hy,a,h.combo==1?-1:1)}R(g,PAL.s,d==2?-1:hx<0?-6:4,-6,2,1)};
   const adagasAtaque=()=>{const AF=d==2,sx=Math.cos(base)<0?-1:1,cb=h.combo,FU=h.arma=='duais',FA=k=>cb==0?base-1.4+2.8*k:cb==1?base+1.4-2.8*k:cb==2?base:cb==3?base-1.2+6.6*k:base-1.15+2.3*k,
     L=cb==2?(-2+9*e)*(p>.8?(1-p)/.2:1):q>0&&q<1?Math.sin(q*Math.PI)*2.5:0,lx=Math.cos(base)*L,ly=Math.sin(base)*L*.6,
     f1=k=>FU?FA(k)+.2:cb==0?base-1.3+2.6*k:cb==1?base-.55:cb==2?base-.22:cb==3?base-1.2+6.6*k:base-1.1+1.7*k,
@@ -770,7 +771,7 @@ function heroi(x,y){if(h.inv>0&&!(h.dash>0||h.flur>0)&&!h.morte&&!h.pose&&!h.vit
  else if(h.morte){corpo();if(!ehKag())espada(9,-4,.4);if(AD&&!ARMAS[h.arma].uma)espada(-9,-4,2.74)}
  else if(AD){if(d==2&&!ARMAS[h.arma].uma)cintura(1);corpo();if(d==1)cachecol();cintura(0)}
  else if(ARMAS[h.arma].arco){if(d==0)arcoCostas();corpo();if(d==1){cachecol();arcoCostas()}if(d==2)arcoCostas()}
- else{const gd=(x0,y0,x1,y1)=>ARMAS[h.arma].arco?arco(d==2?-dir*5:d==0?3:-4,-9,d==2?(dir>0?Math.PI-.3:.3):d==0?-1.1:.2,0,.8):ARMAS[h.arma].foice?espada(d==2?-dir*4:0,-8,d==2?-1.57-dir*.6:-1.0,d==2?dir:1,.65):guardada(x0,y0,x1,y1);
+ else{const gd=(x0,y0,x1,y1)=>h.arma=='blackflash'?0:ARMAS[h.arma].arco?arco(d==2?-dir*5:d==0?3:-4,-9,d==2?(dir>0?Math.PI-.3:.3):d==0?-1.1:.2,0,.8):ARMAS[h.arma].foice?espada(d==2?-dir*4:0,-8,d==2?-1.57-dir*.6:-1.0,d==2?dir:1,.65):guardada(x0,y0,x1,y1);
   if(d==2)gd(-dir*6,-11,-dir*4,-1);else if(d==0)gd(7,-12,-5,-2);
   corpo();if(d==1){cachecol();gd(5,-11,-4,-2)}}
  g.restore();g.globalAlpha=1}
@@ -870,7 +871,7 @@ function vestir(p){const c=k=>OPC[k][p[k]]||OPC[k][0];
  Object.assign(PAL,{h:c('cabelo'),H:tom(c('cabelo'),1.35),e:c('olhos'),s:c('pele'),d:tom(c('pele'),.82),c:c('capa'),r:tom(c('capa'),1.12),R:tom(c('capa'),.68),K:tom(c('capa'),.38),g:c('roupa'),G:tom(c('roupa'),1.4),D:tom(c('roupa'),.62)});refazer()}
 const retrato=(p,d=0)=>{vestir(p);return novo(16,18,x=>x.drawImage(sprites[d][0],0,0)).toDataURL()};
 const limpo=n=>String(n).replace(/[<>&"]/g,'');
-const NOTAS=[['Versão 3.3 - Kagune',['A Kagune Rinkaku não vem mais junto com a raça Ghoul: agora ela cai do chefe Devorador (35% por vitória), só para Ghouls.','Se cair repetida, vira 100 moedas.','Virar Ghoul continua liberando a Fúria Kakuja.']],['Versão 3.2 - Raças',['Mochila melhorada: mostra moedas e fragmentos, a grade rola, e ao tocar num item aparece uma ficha com descrição e todos os bônus (dano, alcance, bloqueio, velocidade, cura e nível). Na direita, o quadro Bônus ativos soma tudo que você tem equipado.','Os ícones de itens na barra, mochila e equipamentos mostram o nível (Nv1 a Nv9 e MAX no nível 10).','Visuais: Ghoul tem aura vermelha com brasas e um olho kakugan (negro com íris vermelha). Monarca tem aura roxa de sombras, anel de runas no chão e olhos brilhantes. Explosão de partículas ao ganhar a raça.','Novo NPC na Vila Cristal: Mestre das Raças. Gire por 1000 fragmentos para virar Ghoul ou Monarca.','Ghoul: ganha a Kagune e a Fúria Kakuja. Monarca: ARISE enche 50% mais rápido, sombras duram 30% mais e +0,5 de dano.','Girar de novo troca para a outra raça. O Ren agora manda você para o Mestre das Raças.']],['Versão 3.1 - Fragmentos',['NPCs de missão de chefe (Sung Jin-Woo, Capitã Dora e Gerente da Anteiku) têm uma caveira com as cores do boss sobre a cabeça e no minimapa.','Bigorna: caixinha com + para escolher armaduras, anéis, relíquias e armas e melhorar até o nível 10.','Fragmentos agora são a gema do jogo, ao lado das moedas, no canto da tela.','Monstros da dungeon, da torre e chefes dão fragmentos.','Adagas do Jin-Woo: 400 fragmentos. Sala do Kaneki: 40. Kagune (virar Ghoul): 200.','Lojas: todo item também pode ser comprado com fragmentos (botão com ◆).']],['Versão 3.0 - Fusão das Adagas do Jin-Woo',['Os golpes das Adagas do Jin-Woo agora fundem as duas lâminas: cortes grandes de roxo e vermelho, estocada dupla e giro com anel duplo.','Mais alcance e dano nos ataques comuns.','DASH: avanço mais longo, 8 de dano no caminho e explosão maior no final.','CORTES: círculo quase o dobro, dura mais e causa 3 de dano por corte.','ARISE: as sombras causam o dobro de dano e duram 27 s.']],['Versão 2.9 - Rei do Inverno',['Boss nas Terras do Norte, em Aureole: estacas de gelo, anel congelante e, na fase 2, uma rajada em linha.','400 moedas e drops: Manto do Inverno (20%), Anel da Geada (15%), Lágrima de Aureole (10%).']],['Versão 2.8 - Cajado da Frieren',['Recebido ao chegar nas Terras do Norte.','ZOLTRAAK (feixe), BARREIRA (protege por 4 s) e CATASTRAVIA (barra em 100%).']],['Versão 2.7 - Terras do Norte',['Nova ilha inspirada no mundo de Frieren, acessível pelo portal das ilhas.','Vila do Sul, campo de flores azuis, floresta, Äußerst no lago, ruínas, planalto nevado e Aureole.']],['Versão 2.6 - Drops dos chefes',['Os equipamentos das três facções saíram da loja e agora caem dos chefes.','Chance por vitória: armadura 20%, anel 15%, relíquia 10%.','Item repetido vira 100 moedas.']],['Versão 2.5 - Equipamentos das três facções',['Nova aba de Proteção do Ferreiro Gorn com 9 itens: 3 armaduras, 3 anéis e 3 relíquias.','Devorador (Distrito 20): Couraça cura ao acertar, Anel causa mais dano com vida baixa, Fragmento cura ao derrotar inimigos.','Caçador (Cidade dos Caçadores): Manto reduz a recarga do rolar, Anel enche a barra de ARISE mais rápido, Núcleo faz as sombras invocadas durarem mais.','Víbora (Cidade Sem Lei): Escamas e Anel envenenam quem te acerta ou quem você acerta, Presa dá um impulso de velocidade depois de rolar.']],['Versão 2.4 - Tóquio, Distrito 20',['Novos NPCs com missões na Tóquio: Barista, Gerente da Anteiku, Investigador da CCG, Artesão de Máscaras, Guarda da Cocleia e a Moradora.','Novos monstros: Ghoul Faminto, Ghoul Mascarado (dá investidas) e o chefe Devorador do Distrito.','Missões de caçada, de coleta (pistas, fragmentos de máscara e grãos de café) e de chefe.','Nova dimensão do Devorador (Kaneki): céu espelhado na fase 1 e tabuleiro de sangue na fase 2.']],['Versão 2.2 - Forja do Sung Jin-Woo',['O caçador escondido agora é o Sung Jin-Woo.','Depois da missão da Estátua de Deus, a forja dele abre com um painel novo: materiais, atributos e as habilidades DASH e CORTES de cada adaga.','Nova adaga na forja: Adagas do Monarca (30 fragmentos e 2 núcleos), com mais dano, golpes mais rápidos e habilidades que recarregam mais cedo. Escolha entre as duas no painel.']],['Versão 2.3 - ARISE',['As Adagas Sombrias e as do Monarca ganharam uma terceira habilidade: ARISE.','Derrotar inimigos enche uma barra roxa pequena. Com 100%, toque nela (ou aperte F) para invocar Igris, Beru e Tank por 18 segundos.']],['Versão 2.1 - Caçador Sombrio',['Um caçador misterioso se esconde entre os prédios da Cidade dos Caçadores. Encontre o Sung Jin-Woo.','Missão: derrotar a Estátua de Deus. Depois, a forja dele é liberada.','Monstros da dungeon soltam fragmentos de pedra e a estátua solta um núcleo. Com 20 fragmentos e 1 núcleo você forja as Adagas Sombrias, com DASH e CORTES.']],['Versão 2.0 - Estátua de Deus (Etapas 3 e 4)',['Depois de limpar a dungeon, o portão final teleporta você para a sala do boss.','A Estátua de Deus acorda quando você se aproxima: raios dos olhos marcados no chão, pisada com onda de choque e, com metade da vida, chama soldados de pedra.','Vencendo, você ganha 300 moedas e um portal de volta à ilha.']],['Versão 1.9 - Dungeon Dupla (Etapa 2)',['O Portão da Dungeon Dupla agora leva ao templo: 4 salões com monstros de pedra em duplas.','O portão do fim só abre depois de derrotar todos os monstros. A sala do boss vem na próxima etapa.']],['Versão 1.8 - Cidade dos Caçadores (Etapa 1)',['Novo destino no portal da vila: a Cidade dos Caçadores, inspirada em Solo Leveling.','Cidade sombria com a Associação dos Caçadores, moradores com histórias da Dungeon Dupla e minimapa próprio.','Ao norte fica o Portão da Dungeon Dupla. O interior da dungeon e a sala da Estátua de Deus chegam nas próximas etapas.']],['Versão 1.7 - Bigorna',['Nova aba Bigorna na loja do Ferreiro Gorn.','Melhore armas, armadura, anel, pena e amuleto 1 nível por vez, até o nível 10, pagando moedas.','Os bônus são pequenos: armas e anel +0,1 de dano por nível, armadura +2,5% de bloqueio, pena e amuleto um pouco melhores.']],['Versão 1.6 - Chefe Víbora',['Inimigos e mobs agora têm colisão: não atravessam você nem uns aos outros (rolando você ainda passa por eles).','Chefe Víbora redesenhado, com adagas duplas, dash e rajada de cortes.','50% de chance de derrubar as Adagas do Víbora, com 2 habilidades: DASH (Q) e CORTES (R), botões ao lado do rolar.']],['Versão 1.5 - Cidade Sem Lei',['Pelo portal da vila você viaja para a Cidade Sem Lei, uma ilha bem maior dominada por bandidos.','Ruas escuras com fogueiras, bandidos que soltam moedas e a fortaleza do Chefe Víbora ao norte.','Missões novas: Mara (derrotar bandidos), Rato (recuperar cofres) e Capitã Dora (derrotar o Chefe Víbora).','Minimapa próprio. Para voltar à vila, caminhe até o portal no sul da cidade.']],['Versão 1.4 - Missões e lojas',['Moedas salvas em cada personagem, mostradas no canto da tela.','Cada morador da vila tem missões que pagam moedas. Fale com eles pelo botão Falar. Um ! marca missão nova e um ? marca missão pronta.','Ferreiro Gorn: loja de armas, proteção e consumo.','Estilista Luna: troque a aparência por 30 moedas cada parte.','Agora só aparecem na mochila os itens que você comprou.','Minimapa da vila no canto direito, com a sua cabeça, moradores, missões e inimigos.','O portal ao norte agora é das futuras ilhas. As missões acontecem dentro da vila.']],['Versão 1.3 - Vila Cristal',['Depois do tutorial, você é teleportado para a Vila Cristal.','Praça com a fonte do grande cristal, canal com pontes, casas, estábulo, feira, cais e luzes de cristal.','Cinco moradores com quem conversar.','O portal ao norte da vila leva à ilha dos 5 cristais. Pelo menu dá para voltar à vila.']],['Versão 1.2 - Cavalo comum',['Montaria do tutorial liberada: toque no botão do cavalo para montar ou descer.','Montado, você anda bem mais rápido.','Atacar ou rolar faz você descer. Levar um golpe derruba do cavalo por 2 segundos.','Animação de trote nas quatro direções.']],['Versão 1.1 - Tutorial',['Tutorial para cada personagem novo: andar, rolar, atacar, combater, curar, usar a mochila, pegar cristais e voltar ao portal.','Você começa somente com a arma que escolheu.','O botão de ataque mostra o ícone da sua arma.','Recompensa do tutorial: montaria Cavalo comum (será liberada em uma próxima atualização).','Clareira de treino ao redor do portal.']]];
+const NOTAS=[['Versão 3.5 - Itadori de verdade',['Black Flash refeito com base no Yuji Itadori: o braço não estica mais e fica do tamanho normal.','Punho Divergente (Q): dois impactos, o físico e o de energia atrasado. Toque de novo quando o anel fechar no punho para soltar o BLACK FLASH.','Black Flash: 2,5x de força, espaço distorcido e faíscas pretas com borda vermelha. Cada um seguido aumenta a ZONA (mais dano e mais chance).','Chute Manji (R) no lugar do salto: chute giratório que recarrega o Punho se acertar.','Sequência Negra (barra): cerca o inimigo e acerta 3 Black Flash seguidos.']],['Versão 3.4 - Human V2',['Nova raça: Human, sorteada pelo Mestre das Raças junto com Ghoul e Monarca.','Como Human, derrote inimigos e junte fragmentos para despertar como Human V2.','Human V2 libera o Black Flash: Soco Negro, Salto Distorcido e Fúria Negra.']],['Versão 3.3 - Kagune',['A Kagune Rinkaku não vem mais junto com a raça Ghoul: agora ela cai do chefe Devorador (35% por vitória), só para Ghouls.','Se cair repetida, vira 100 moedas.','Virar Ghoul continua liberando a Fúria Kakuja.']],['Versão 3.2 - Raças',['Mochila melhorada: mostra moedas e fragmentos, a grade rola, e ao tocar num item aparece uma ficha com descrição e todos os bônus (dano, alcance, bloqueio, velocidade, cura e nível). Na direita, o quadro Bônus ativos soma tudo que você tem equipado.','Os ícones de itens na barra, mochila e equipamentos mostram o nível (Nv1 a Nv9 e MAX no nível 10).','Visuais: Ghoul tem aura vermelha com brasas e um olho kakugan (negro com íris vermelha). Monarca tem aura roxa de sombras, anel de runas no chão e olhos brilhantes. Explosão de partículas ao ganhar a raça.','Novo NPC na Vila Cristal: Mestre das Raças. Gire por 1000 fragmentos para virar Ghoul ou Monarca.','Ghoul: ganha a Kagune e a Fúria Kakuja. Monarca: ARISE enche 50% mais rápido, sombras duram 30% mais e +0,5 de dano.','Girar de novo troca para a outra raça. O Ren agora manda você para o Mestre das Raças.']],['Versão 3.1 - Fragmentos',['NPCs de missão de chefe (Sung Jin-Woo, Capitã Dora e Gerente da Anteiku) têm uma caveira com as cores do boss sobre a cabeça e no minimapa.','Bigorna: caixinha com + para escolher armaduras, anéis, relíquias e armas e melhorar até o nível 10.','Fragmentos agora são a gema do jogo, ao lado das moedas, no canto da tela.','Monstros da dungeon, da torre e chefes dão fragmentos.','Adagas do Jin-Woo: 400 fragmentos. Sala do Kaneki: 40. Kagune (virar Ghoul): 200.','Lojas: todo item também pode ser comprado com fragmentos (botão com ◆).']],['Versão 3.0 - Fusão das Adagas do Jin-Woo',['Os golpes das Adagas do Jin-Woo agora fundem as duas lâminas: cortes grandes de roxo e vermelho, estocada dupla e giro com anel duplo.','Mais alcance e dano nos ataques comuns.','DASH: avanço mais longo, 8 de dano no caminho e explosão maior no final.','CORTES: círculo quase o dobro, dura mais e causa 3 de dano por corte.','ARISE: as sombras causam o dobro de dano e duram 27 s.']],['Versão 2.9 - Rei do Inverno',['Boss nas Terras do Norte, em Aureole: estacas de gelo, anel congelante e, na fase 2, uma rajada em linha.','400 moedas e drops: Manto do Inverno (20%), Anel da Geada (15%), Lágrima de Aureole (10%).']],['Versão 2.8 - Cajado da Frieren',['Recebido ao chegar nas Terras do Norte.','ZOLTRAAK (feixe), BARREIRA (protege por 4 s) e CATASTRAVIA (barra em 100%).']],['Versão 2.7 - Terras do Norte',['Nova ilha inspirada no mundo de Frieren, acessível pelo portal das ilhas.','Vila do Sul, campo de flores azuis, floresta, Äußerst no lago, ruínas, planalto nevado e Aureole.']],['Versão 2.6 - Drops dos chefes',['Os equipamentos das três facções saíram da loja e agora caem dos chefes.','Chance por vitória: armadura 20%, anel 15%, relíquia 10%.','Item repetido vira 100 moedas.']],['Versão 2.5 - Equipamentos das três facções',['Nova aba de Proteção do Ferreiro Gorn com 9 itens: 3 armaduras, 3 anéis e 3 relíquias.','Devorador (Distrito 20): Couraça cura ao acertar, Anel causa mais dano com vida baixa, Fragmento cura ao derrotar inimigos.','Caçador (Cidade dos Caçadores): Manto reduz a recarga do rolar, Anel enche a barra de ARISE mais rápido, Núcleo faz as sombras invocadas durarem mais.','Víbora (Cidade Sem Lei): Escamas e Anel envenenam quem te acerta ou quem você acerta, Presa dá um impulso de velocidade depois de rolar.']],['Versão 2.4 - Tóquio, Distrito 20',['Novos NPCs com missões na Tóquio: Barista, Gerente da Anteiku, Investigador da CCG, Artesão de Máscaras, Guarda da Cocleia e a Moradora.','Novos monstros: Ghoul Faminto, Ghoul Mascarado (dá investidas) e o chefe Devorador do Distrito.','Missões de caçada, de coleta (pistas, fragmentos de máscara e grãos de café) e de chefe.','Nova dimensão do Devorador (Kaneki): céu espelhado na fase 1 e tabuleiro de sangue na fase 2.']],['Versão 2.2 - Forja do Sung Jin-Woo',['O caçador escondido agora é o Sung Jin-Woo.','Depois da missão da Estátua de Deus, a forja dele abre com um painel novo: materiais, atributos e as habilidades DASH e CORTES de cada adaga.','Nova adaga na forja: Adagas do Monarca (30 fragmentos e 2 núcleos), com mais dano, golpes mais rápidos e habilidades que recarregam mais cedo. Escolha entre as duas no painel.']],['Versão 2.3 - ARISE',['As Adagas Sombrias e as do Monarca ganharam uma terceira habilidade: ARISE.','Derrotar inimigos enche uma barra roxa pequena. Com 100%, toque nela (ou aperte F) para invocar Igris, Beru e Tank por 18 segundos.']],['Versão 2.1 - Caçador Sombrio',['Um caçador misterioso se esconde entre os prédios da Cidade dos Caçadores. Encontre o Sung Jin-Woo.','Missão: derrotar a Estátua de Deus. Depois, a forja dele é liberada.','Monstros da dungeon soltam fragmentos de pedra e a estátua solta um núcleo. Com 20 fragmentos e 1 núcleo você forja as Adagas Sombrias, com DASH e CORTES.']],['Versão 2.0 - Estátua de Deus (Etapas 3 e 4)',['Depois de limpar a dungeon, o portão final teleporta você para a sala do boss.','A Estátua de Deus acorda quando você se aproxima: raios dos olhos marcados no chão, pisada com onda de choque e, com metade da vida, chama soldados de pedra.','Vencendo, você ganha 300 moedas e um portal de volta à ilha.']],['Versão 1.9 - Dungeon Dupla (Etapa 2)',['O Portão da Dungeon Dupla agora leva ao templo: 4 salões com monstros de pedra em duplas.','O portão do fim só abre depois de derrotar todos os monstros. A sala do boss vem na próxima etapa.']],['Versão 1.8 - Cidade dos Caçadores (Etapa 1)',['Novo destino no portal da vila: a Cidade dos Caçadores, inspirada em Solo Leveling.','Cidade sombria com a Associação dos Caçadores, moradores com histórias da Dungeon Dupla e minimapa próprio.','Ao norte fica o Portão da Dungeon Dupla. O interior da dungeon e a sala da Estátua de Deus chegam nas próximas etapas.']],['Versão 1.7 - Bigorna',['Nova aba Bigorna na loja do Ferreiro Gorn.','Melhore armas, armadura, anel, pena e amuleto 1 nível por vez, até o nível 10, pagando moedas.','Os bônus são pequenos: armas e anel +0,1 de dano por nível, armadura +2,5% de bloqueio, pena e amuleto um pouco melhores.']],['Versão 1.6 - Chefe Víbora',['Inimigos e mobs agora têm colisão: não atravessam você nem uns aos outros (rolando você ainda passa por eles).','Chefe Víbora redesenhado, com adagas duplas, dash e rajada de cortes.','50% de chance de derrubar as Adagas do Víbora, com 2 habilidades: DASH (Q) e CORTES (R), botões ao lado do rolar.']],['Versão 1.5 - Cidade Sem Lei',['Pelo portal da vila você viaja para a Cidade Sem Lei, uma ilha bem maior dominada por bandidos.','Ruas escuras com fogueiras, bandidos que soltam moedas e a fortaleza do Chefe Víbora ao norte.','Missões novas: Mara (derrotar bandidos), Rato (recuperar cofres) e Capitã Dora (derrotar o Chefe Víbora).','Minimapa próprio. Para voltar à vila, caminhe até o portal no sul da cidade.']],['Versão 1.4 - Missões e lojas',['Moedas salvas em cada personagem, mostradas no canto da tela.','Cada morador da vila tem missões que pagam moedas. Fale com eles pelo botão Falar. Um ! marca missão nova e um ? marca missão pronta.','Ferreiro Gorn: loja de armas, proteção e consumo.','Estilista Luna: troque a aparência por 30 moedas cada parte.','Agora só aparecem na mochila os itens que você comprou.','Minimapa da vila no canto direito, com a sua cabeça, moradores, missões e inimigos.','O portal ao norte agora é das futuras ilhas. As missões acontecem dentro da vila.']],['Versão 1.3 - Vila Cristal',['Depois do tutorial, você é teleportado para a Vila Cristal.','Praça com a fonte do grande cristal, canal com pontes, casas, estábulo, feira, cais e luzes de cristal.','Cinco moradores com quem conversar.','O portal ao norte da vila leva à ilha dos 5 cristais. Pelo menu dá para voltar à vila.']],['Versão 1.2 - Cavalo comum',['Montaria do tutorial liberada: toque no botão do cavalo para montar ou descer.','Montado, você anda bem mais rápido.','Atacar ou rolar faz você descer. Levar um golpe derruba do cavalo por 2 segundos.','Animação de trote nas quatro direções.']],['Versão 1.1 - Tutorial',['Tutorial para cada personagem novo: andar, rolar, atacar, combater, curar, usar a mochila, pegar cristais e voltar ao portal.','Você começa somente com a arma que escolheu.','O botão de ataque mostra o ícone da sua arma.','Recompensa do tutorial: montaria Cavalo comum (será liberada em uma próxima atualização).','Clareira de treino ao redor do portal.']]];
 const NOME=['CRISTALIA'],SUB='A ILHA DOS CRISTAIS';
 const logo=()=>`<div class="logo"><div class="marca">${NOME.join('<br>')}</div><div class="sub"><i></i>${SUB}<i></i></div></div>`;
 const bt=(acao,texto,classe='',n='')=>`<button class="bt ${classe}" data-acao="${acao}" data-n="${n}">${texto}</button>`;
@@ -1061,7 +1062,7 @@ function montarVila(){
   ['Capitão Brann',2,23,{cabelo:2,olhos:1,pele:1,capa:3,roupa:4},'Tenho um barco pra você, se tiver coragem. O mar muda de humor.',{loja:'barco',fixo:1}],
   ['Ferreiro Gorn',-12,-8,{cabelo:1,olhos:3,pele:4,capa:5,roupa:5},'Armas, proteção e poções forjadas com cristal. Entre!',{loja:'armas',fixo:1}],
   ['Estilista Luna',12,-8,{cabelo:4,olhos:2,pele:1,capa:3,roupa:3},'Quer mudar o visual? Entre e experimente as cores.',{loja:'visual',fixo:1}],
-  ['Mestre das Raças',-4,5,{cabelo:0,olhos:4,pele:2,capa:3,roupa:5},'Ghoul ou Monarca... deixe o destino escolher.',{loja:'raca',fixo:1}]].map(([nome,a,b,look,fala,ex],i)=>{vestir(look);const p=P(a,b);return{nome,fala,lk:look,sp:faz(0),x:p.x,y:p.y,ox:p.x,oy:p.y,f:i*2,anda:0,dir:1,d:0,...ex}});
+  ['Mestre das Raças',-4,5,{cabelo:0,olhos:4,pele:2,capa:3,roupa:5},'Ghoul, Monarca ou Human... deixe o destino escolher.',{loja:'raca',fixo:1}]].map(([nome,a,b,look,fala,ex],i)=>{vestir(look);const p=P(a,b);return{nome,fala,lk:look,sp:faz(0),x:p.x,y:p.y,ox:p.x,oy:p.y,f:i*2,anda:0,dir:1,d:0,...ex}});
  vestir(dados.lista[dados.atual])}
 
 /* ---- viagem entre a ilha e a vila ---- */
@@ -1251,7 +1252,7 @@ function falarNpc(){if(!jogando||painel||aberto||tut)return;const n=npcPerto();i
  if(n.loja=='armas'){abaL='armas';painel='armas'}
  else if(n.loja=='visual'){look={};const a=dados.lista[dados.atual];PARTES.forEach(k=>look[k]=a[k]||0);painel='visual'}
  else if(n.loja=='raca'){painel='raca';npcAtual=n}else if(n.loja=='barco'){painel='barco';npcAtual=n}
- else if(n.forja&&mi(n.id).nv>=1){painel='forja';npcAtual=n}
+ else if(n.forja&&mi(n.id).nv>=1){painel='forja';npcAtual=n;if(!h.armas.includes('duais')&&FJ.duais.junta.every(k=>h.armas.includes(k)))fSel='duais'}
  else if(n.final){if(PG.ghoul)return aviso(`Ren: leve 20 carnes ao altar do beco. Você tem ${PG.carne?PG.carne.n:0}.`);painel='escolha';npcAtual=n}
   else{painel='missao';npcAtual=n}
  desenharDlg()}
@@ -1290,10 +1291,9 @@ function linhaLoja(id){const it=ITENS[id],tp=it[1],pr=PRECO[id],gp=Math.max(1,Ma
 function desenharDlg(){const el=$('dlg');if(!painel){el.style.display='none';el.innerHTML='';return}
  const cab=tt=>`<h2>${tt}</h2><p class="mo">Suas moedas: <b>${PG.moedas}</b> | Fragmentos: <b>${(PG.mat&&PG.mat.frag)||0}</b></p>`,fechar=bd('fechar','Fechar','roxo');let html='';
  if(painel=='escolha'){const n=(PG.mat&&PG.mat.frag)||0,cx=(tit,txt,bots)=>`<h2>${npcAtual.nome}</h2><div class="caixa"><b>${tit}</b><span>${txt}</span></div>${bots}`;
-    html=cx('Virar Ghoul','Procure o Mestre das Raças na Vila Cristal. Ele sorteia a sua raça (Ghoul ou Monarca) por 1000 fragmentos.',bd('fechar','Fechar','roxo'))}
+    html=cx('Virar Ghoul','Procure o Mestre das Raças na Vila Cristal. Ele sorteia a sua raça (Ghoul, Monarca ou Human) por 1000 fragmentos.',bd('fechar','Fechar','roxo'))}
   if(painel=='barco'){const M=PG.mat||{},ok=(PG.moedas||0)>=1000&&(M.frag||0)>=300;html=cab('Capitão Brann')+`<div class="caixa"><b>Barco</b><span>Navegue pelo mar aberto. Quando o céu escurece e a tempestade chega, o Kraken desperta.</span><em>${PG.barco?'Você já tem o barco.':'Custa 1000 moedas e 300 fragmentos.'}</em></div>`+(lojaMsg?`<p class="msg">${lojaMsg}</p>`:'')+(PG.barco?bd('navegar','Navegar','ouro'):bd('comprarBarco','Comprar barco',ok?'ouro':'roxo'))+fechar}
-  if(painel=='raca'){const r=PG.raca,fr=(PG.mat&&PG.mat.frag)||0,NM={ghoul:'Ghoul',monarca:'Monarca'};
-   html=cab('Mestre das Raças')+`<div class="caixa"><b>Sua raça: ${r?NM[r]:'nenhuma'}</b><span>Ghoul: ganha a Fúria Kakuja e pode achar a Kagune, que cai do Devorador. Monarca: ARISE enche 50% mais rápido, as sombras duram 30% mais e você causa +0,5 de dano.</span><em>${r?'Girar de novo troca para a outra raça.':'O destino sorteia entre Ghoul e Monarca.'}</em></div><div class="caixa" style="text-align:center"><b id="rodaRaca" style="font-size:30px;letter-spacing:.08em;color:${r=='ghoul'?'#ff2d4d':r=='monarca'?'#b48cf0':'#ffcf5c'};text-shadow:0 0 12px ${r=='ghoul'?'#ff1a3a':r=='monarca'?'#7a2ad0':'#b8792f'}">${racaGira?'...':r?NM[r]:'?'}</b></div>`+(lojaMsg?`<p class="msg">${lojaMsg}</p>`:'')+(racaGira?'':bd('girar','Girar por 1000 fragmentos',fr>=1000?'ouro':'roxo'))+fechar}
+  if(painel=='raca'){html=racaHtml(cab,fechar)}
   if(painel=='missao'){const n=npcAtual,id=n.id,d=MISS[id],m=mi(id),me=metaM(id),rc=recM(id);let corpo,bots='';const lst=listaDe(id),pos=lst?`<em>Missão ${lst.indexOf(id)+1} de ${lst.length}</em>`:'';
   if(m.fase==0&&!liberada(id)){const a=anterior(id),q=nomeNpc(a);corpo=`<b>${d.nome}</b><span>Ainda não tenho nada para você. Antes, conclua a missão "${MISS[a].nome}"${q?' com '+q:''}.</span><em>Bloqueada</em>`}
   else if(m.fase==0){corpo=`<b>${d.nome}</b><span>${d.txt(me)}</span><em>Recompensa: ${rc} moedas</em>`;bots=bd('aceitar','Aceitar missão','ouro')}
@@ -1313,6 +1313,7 @@ const EFUP={armas:'+0,1 de dano por nível',anel:'+0,1 de dano por nível',couro
 function auraRaca(){const r=PG&&PG.raca;if(!r||h.morte)return;const a0=g.globalAlpha;
  if(r=='ghoul'){g.globalAlpha=a0*(.28+.1*Math.sin(t*.12));R(g,'#2a0510',-9,-2,18,4);g.globalAlpha=a0*(.45+.15*Math.sin(t*.12));R(g,'#ff1a3a',-7,-1,14,2);R(g,'#ff4d6a',-4,-1,8,1);
   for(let i=0;i<7;i++){const f=(t*.6+i*13)%28,x=Math.round(Math.sin(i*2.3+t*.04)*7),y=-Math.round(f*.7)-2;g.globalAlpha=a0*(1-f/28);R(g,i%3?'#ff2d4d':'#ffb08a',x,y,1,f<10?2:1)}}
+ else if(r=='human'){if(PG.hv2){g.globalAlpha=a0*.35;R(g,'#07030a',-9,-2,18,4);g.globalAlpha=a0*.75;for(let i=0;i<8;i++){const an=t*.07+i*.785;R(g,i%2?'#ff2a3a':'#2a0510',Math.round(Math.cos(an)*9)-1,Math.round(Math.sin(an)*3)-1,2,1)}for(let i=0;i<4;i++){const f=(t*.5+i*17)%26,x=Math.round(Math.sin(i*2.1+t*.03)*6),y=-Math.round(f*.8)-2;g.globalAlpha=a0*(1-f/26);R(g,i%2?'#ff2a3a':'#07030a',x,y,1,2)}}}
  else{g.globalAlpha=a0*.4;R(g,'#12061f',-9,-2,18,4);g.globalAlpha=a0*.75;for(let i=0;i<10;i++){const an=t*.05+i*.628;R(g,i%2?'#b48cf0':'#7a2ad0',Math.round(Math.cos(an)*9)-1,Math.round(Math.sin(an)*3)-1,2,1)}
   for(let i=0;i<8;i++){const f=(t*.5+i*11)%32,x=Math.round(Math.sin(i*1.9+t*.03)*6),y=-Math.round(f*.8)-2;g.globalAlpha=a0*(1-f/32)*.9;R(g,i%4==0?'#ff4f6d':i%2?'#b48cf0':'#5a1fa8',x,y,1,f<12?3:2)}}
  g.globalAlpha=a0}
@@ -1342,7 +1343,7 @@ const FJ={sombrias:{rec:{frag:20,nucleo:1},st:{dano:3,vel:4,alc:2},habs:[
  {ic:'cortes',nome:'CORTES',tecla:'R',rec:'Recarga 3 s',txt:['Gira com as lâminas por cerca de 0,8 s.','Você fica invulnerável enquanto gira.','Atinge tudo em volta, 8 cortes de 1 de dano, mais o bônus da arma.']}]}};
 const HAB_ARISE={ic:'arise',nome:'ARISE',tecla:'F ou toque na barra',rec:'Barra em 100%',txt:['Cada inimigo derrotado enche a barra roxa. Chefes enchem muito. Com as Adagas do Monarca ela enche mais rápido.','Com a barra cheia, toque nela (ou aperte F) para invocar 3 sombras.','Igris: cavaleiro rápido com golpes fortes. Beru: formiga muito veloz com mordidas rápidas. Tank: urso gigante e lento que atinge todos em volta.','As sombras lutam por 18 s e somem. A barra recomeça do zero.']};
 FJ.sombrias.habs.push(HAB_ARISE);FJ.monarca.habs.push(HAB_ARISE);
-FJ.duais={junta:['sombrias','monarca'],gem:400,rec:{frag:0,nucleo:0},st:{dano:5,vel:5,alc:5},habs:[
+FJ.duais={junta:['sombrias','monarca'],gem:200,moedas:4000,raca:'monarca',rec:{frag:0,nucleo:0},st:{dano:5,vel:5,alc:5},habs:[
  {ic:'dash',nome:'DASH',tecla:'Q',rec:'Recarga 1,5 s',txt:['Avança até o inimigo mais próximo (até 260 de distância), num avanço bem mais longo.','Você fica invulnerável durante o avanço.','Quem estiver no caminho leva 8 de dano, mais o bônus da arma.','Ao chegar, uma grande explosão de sombras atinge tudo em volta.']},
  {ic:'cortes',nome:'CORTES',tecla:'R',rec:'Recarga 3 s',txt:['Gira com as duas lâminas por cerca de 1,3 s, num círculo quase o dobro do tamanho.','Você fica invulnerável enquanto gira.','Atinge tudo em volta, 20 cortes de 3 de dano, mais o bônus da arma.']},
  Object.assign({},HAB_ARISE,{txt:HAB_ARISE.txt.slice(0,2).concat(['As sombras causam o dobro de dano e lutam por 27 s antes de sumir.','Igris: cavaleiro rápido com golpes fortes. Beru: formiga muito veloz. Tank: urso gigante que atinge todos em volta.'])})]};
@@ -1355,22 +1356,25 @@ const iconeHab=t=>novo(24,24,x=>{const b='#b9955a';R(x,'#150f33',0,0,24,24);R(x,
  else{for(let i=0;i<12;i++){const a=i*.5236;R(x,i%2?'#e6fff0':'#62c288',11+Math.cos(a)*8,11+Math.sin(a)*8,2,2)}R(x,'#b48cf0',10,10,4,4);R(x,'#fff',11,11,2,2);for(const[a,c]of[[3,10],[18,10],[10,3],[10,18]])R(x,'#ff4f6d',a,c,3,3)}}).toDataURL();
 let ICF=null;
 function forjaHtml(){if(!ICF)ICF={frag:iconeFrag(),nucleo:iconeNucleo(),dash:iconeHab('dash'),cortes:iconeHab('cortes'),arise:iconeHab('arise')};
- const M=PG.mat||{},fr=M.frag||0,nu=M.nucleo||0,id=fSel,D=FJ[id],forjada=h.armas.includes(id),ok=D.junta?D.junta.every(k=>h.armas.includes(k))&&fr>=(D.gem||0):fr>=D.rec.frag&&nu>=D.rec.nucleo,n=npcAtual,eu=dados.lista[dados.atual];
+ const M=PG.mat||{},fr=M.frag||0,nu=M.nucleo||0,id=fSel,D=FJ[id],forjada=h.armas.includes(id),ok=D.junta?D.junta.every(k=>h.armas.includes(k))&&fr>=(D.gem||0)&&PG.moedas>=D.moedas&&racaM():fr>=D.rec.frag&&nu>=D.rec.nucleo,n=npcAtual,eu=dados.lista[dados.atual];
  const ret=retrato(n.lk,0);vestir(eu);
  const mat=(ic,nm,have,need)=>`<div class="fj-mat ${have>=need?'ok':'falta'}"><img src="${ic}" alt=""><div><small>${nm}</small><b>${have} / ${need}</b></div></div>`;
  const bar=(nm,v)=>`<div class="fj-bar"><span>${nm}</span><i>${[1,2,3,4,5].map(k=>`<u class="${k<=v?'on':''}"></u>`).join('')}</i></div>`;
  const ops=Object.keys(FJ).length>1?`<h3>Escolha a adaga</h3><div class="fj-esc">${Object.keys(FJ).map(k=>`<button class="fj-op ${k==fSel?'on':''}" data-dl="fsel" data-x="${k}"><img src="${ICO[k]}" alt="">${ITENS[k][0]}<small>${h.armas.includes(k)?(FJ[k].junta?'Juntadas':'Forjada'):'Disponível'}</small></button>`).join('')}</div>`:'';
  const habs=D.habs.map(a=>`<div class="fj-hab"><img src="${ICF[a.ic]}" alt=""><div><b>${a.nome}</b><em>Tecla ${a.tecla} | ${a.rec}</em><ul>${a.txt.map(t=>`<li>${t}</li>`).join('')}</ul></div></div>`).join('');
- const acao=forjada?(h.arma==id?'<span class="est">Em uso</span>':bd('equipar','Equipar','ouro',id)):bd('forjar',D.junta?(ok?'Juntar as adagas':fr<(D.gem||0)?'Faltam fragmentos':'Falta uma adaga'):ok?'Forjar adaga':'Faltam materiais',ok?'ouro':'roxo',id);
+ const acao=forjada?(h.arma==id?'<span class="est">Em uso</span>':bd('equipar','Equipar','ouro',id)):bd('forjar',D.junta?(ok?'Juntar as adagas':!D.junta.every(k=>h.armas.includes(k))?'Falta uma adaga':fr<D.gem?'Faltam fragmentos':PG.moedas<D.moedas?'Faltam moedas':'Precisa da raça Monarca'):ok?'Forjar adaga':'Faltam materiais',ok?'ouro':'roxo',id);
  return `<div class="fj"><div class="fj-box fj-top"><img class="fj-ret" src="${ret}" alt=""><div><small>Caçador das Sombras</small><b>Forja de Sung Jin-Woo</b><span>Traga o que a dungeon deixou. Eu transformo em lâminas.</span></div></div>`+
- `<div class="fj-mats">${D.junta?D.junta.map(k=>mat(ICO[k],ITENS[k][0],h.armas.includes(k)?1:0,1)).join('')+(D.gem?mat(ICF.frag,'Fragmentos',fr,D.gem):''):mat(ICF.frag,'Fragmentos de pedra',fr,D.rec.frag)+mat(ICF.nucleo,'Núcleos da Estátua',nu,D.rec.nucleo)}</div>${ops}`+
+ `<div class="fj-mats">${D.junta?D.junta.map(k=>mat(ICO[k],ITENS[k][0],h.armas.includes(k)?1:0,1)).join('')+(D.gem?mat(ICF.frag,'Fragmentos',fr,D.gem):'')+mat(novo(16,16,x=>{R(x,'#8a5a10',4,2,8,12);R(x,'#8a5a10',2,4,12,8);R(x,'#ffd977',4,4,8,8);R(x,'#fff3c0',5,5,2,4)}).toDataURL(),'Moedas',PG.moedas,D.moedas)+mat(ICO.monarca,'Raça Monarca',racaM()?1:0,1):mat(ICF.frag,'Fragmentos de pedra',fr,D.rec.frag)+mat(ICF.nucleo,'Núcleos da Estátua',nu,D.rec.nucleo)}</div>${ops}`+
  `<div class="fj-box"><div class="fj-nome"><img src="${ICO[id]}" alt=""><div><b>${ITENS[id][0]}</b><small>${ITENS[id][3]}</small></div></div>`+
  `<h3>Atributos</h3>${bar('Dano',D.st.dano)}${bar('Velocidade',D.st.vel)}${bar('Alcance',D.st.alc)}<h3>Habilidades</h3>${habs}`+
- `<h3>Receita</h3><small style="font:600 11px Georgia,serif;color:#cfc3e8">${D.junta?`Junte a Adaga Sombria e a Adaga do Monarca. As duas viram um par e saem do seu inventário. Custa ${D.gem} fragmentos.`:`${D.rec.frag} fragmentos de pedra e ${D.rec.nucleo} ${D.rec.nucleo>1?'núcleos':'núcleo'} da Estátua de Deus.`}</small></div>`+
+ `<h3>Receita</h3><small style="font:600 11px Georgia,serif;color:#cfc3e8">${D.junta?`Junte a Adaga Sombria e a Adaga do Monarca. As duas viram um par e saem do seu inventário. Precisa de ${D.gem} fragmentos, ${D.moedas} moedas e da raça Monarca.`:`${D.rec.frag} fragmentos de pedra e ${D.rec.nucleo} ${D.rec.nucleo>1?'núcleos':'núcleo'} da Estátua de Deus.`}</small></div>`+
  (lojaMsg?`<p class="msg" style="text-align:center">${lojaMsg}</p>`:'')+`<div style="text-align:center">${acao}</div>${bd('fechar','Fechar','roxo')}</div>`}
 function forjar(id){id=id||'sombrias';const M=PG.mat=PG.mat||{},D=FJ[id];if(!D||h.armas.includes(id))return;
  if(D.junta){if(!D.junta.every(k=>h.armas.includes(k))){lojaMsg='Você precisa das duas adagas.';som(120,.2,'sawtooth');return}
-  if((M.frag||0)<(D.gem||0)){lojaMsg=`Faltam fragmentos: ${M.frag||0}/${D.gem}.`;som(120,.2,'sawtooth');return}M.frag-=D.gem||0;
+  if((M.frag||0)<(D.gem||0)){lojaMsg=`Faltam fragmentos: ${M.frag||0}/${D.gem}.`;som(120,.2,'sawtooth');return}
+  if(PG.moedas<D.moedas){lojaMsg=`Faltam moedas: ${PG.moedas}/${D.moedas}.`;som(120,.2,'sawtooth');return}
+  if(!racaM()){lojaMsg='Você precisa ser da raça Monarca.';som(120,.2,'sawtooth');return}
+  M.frag-=D.gem;PG.moedas-=D.moedas;
   const lv=Math.max(...D.junta.map(nv)),eqp=D.junta.includes(h.arma),pos=h.barra.findIndex(v=>D.junta.includes(v));
   h.armas=h.armas.filter(k=>!D.junta.includes(k));h.armas.push(id);h.barra=h.barra.map(v=>D.junta.includes(v)?null:v);const j=pos>=0?pos:h.barra.indexOf(null);if(j>=0)h.barra[j]=id;
   if(lv)(PG.niv=PG.niv||{})[id]=lv;if(eqp||!h.armas.includes(h.arma))h.arma=id;
@@ -1398,11 +1402,13 @@ $('dlg').onclick=e=>{const b=e.target.closest('button');if(!b||!painel)return;co
  if(a=='entrarBoss'){fecharDlg();irBoss();return}
  if(a=='cacar'){PG.virar={n:0};fecharDlg();aviso('Junte 10 fragmentos nas ruas.');salvar();montarColet();return}
  if(a=='entregar'){if(PG.carne&&PG.carne.n>=20){PG.carne.ok=1;salvar();som(880,.2,'triangle')}return desenharDlg()}
+ if(a=='despertar'){if(PG.raca!='human'||PG.hv2)return;const M=PG.mat=PG.mat||{};if((PG.hk||0)<HV2_KILLS||(M.frag||0)<HV2_FRAG){lojaMsg='Requisitos incompletos.';som(120,.2,'sawtooth');return desenharDlg()}
+  M.frag-=HV2_FRAG;PG.hv2=1;lojaMsg='Você despertou como HUMAN V2!';guardar();salvar();aviso('HUMAN V2 desperto!');for(let q=0;q<30;q++){const an=q/30*6.283;part.push({x:h.x,y:h.y-2,c:q%2?'#ff2a3a':'#07030a',vx:Math.cos(an)*2,vy:Math.sin(an)*1.2,v:22,g:0,z:3})}fagulha(h.x,h.y-8,'#ff2a3a',40);som(60,.5,'sawtooth');setTimeout(()=>som(900,.2,'triangle'),150);return desenharDlg()}
  if(a=='humano'){fecharDlg();aviso('Você continua humano. Ren vai esperar caso mude de ideia.');return}
  if(a=='girar'){if(racaGira)return;const M=PG.mat=PG.mat||{};if((M.frag||0)<1000){lojaMsg=`Fragmentos insuficientes: ${M.frag||0}/1000.`;som(120,.2,'sawtooth');return desenharDlg()}
-  M.frag-=1000;racaGira=1;lojaMsg='';salvar();desenharDlg();const pool=['ghoul','monarca'].filter(q=>q!=PG.raca),res=pool[Math.random()*pool.length|0],NM=['Ghoul','Monarca'];let i=0;
-  const iv=setInterval(()=>{const e=$('rodaRaca');if(e){e.textContent=NM[i++%2];e.style.color=i%2?'#ff2d4d':'#b48cf0';e.style.textShadow='0 0 12px '+(i%2?'#ff1a3a':'#7a2ad0')}som(300+(i%2)*200,.04,'square')},110);
-  setTimeout(()=>{clearInterval(iv);racaGira=0;PG.raca=res;if(res=='ghoul'){PG.ghoul=1;PG.carne=PG.carne||{n:0}}else PG.ghoul=0;guardar();salvar();lojaMsg=`Você agora é ${res=='ghoul'?'Ghoul':'Monarca'}!`;aviso(lojaMsg);if(res=='ghoul'){for(let q=0;q<26;q++){const an=q/26*6.283;part.push({x:h.x,y:h.y-2,c:q%2?'#ff2d4d':'#2a0510',vx:Math.cos(an)*1.9,vy:Math.sin(an)*1.1,v:20,g:0,z:3})}fagulha(h.x,h.y-8,'#ff2d4d',40)}else{fagS(h.x,h.y-8,44,1.9);anelS(h.x,h.y-2,26,2)}som(660,.2,'triangle');setTimeout(()=>som(990,.3,'triangle'),120);if(painel=='raca')desenharDlg()},2600);return}
+  M.frag-=1000;racaGira=1;lojaMsg='';salvar();desenharDlg();const pool=['ghoul','monarca','human'].filter(q=>q!=PG.raca),res=pool[Math.random()*pool.length|0],NM=['Ghoul','Monarca','Human'],CR=[['#ff2d4d','#ff1a3a'],['#b48cf0','#7a2ad0'],['#ffe9b0','#b8792f']];let i=0;
+  const iv=setInterval(()=>{const e=$('rodaRaca');if(e){const q=i++%3;e.textContent=NM[q];e.style.color=CR[q][0];e.style.textShadow='0 0 12px '+CR[q][1]}som(300+(i%3)*150,.04,'square')},110);
+  setTimeout(()=>{clearInterval(iv);racaGira=0;PG.raca=res;if(res=='ghoul'){PG.ghoul=1;PG.carne=PG.carne||{n:0}}else PG.ghoul=0;guardar();salvar();lojaMsg=`Você agora é ${res=='ghoul'?'Ghoul':res=='monarca'?'Monarca':'Human'}!`;aviso(lojaMsg);if(res=='ghoul'){for(let q=0;q<26;q++){const an=q/26*6.283;part.push({x:h.x,y:h.y-2,c:q%2?'#ff2d4d':'#2a0510',vx:Math.cos(an)*1.9,vy:Math.sin(an)*1.1,v:20,g:0,z:3})}fagulha(h.x,h.y-8,'#ff2d4d',40)}else if(res=='monarca'){fagS(h.x,h.y-8,44,1.9);anelS(h.x,h.y-2,26,2)}else{fagulha(h.x,h.y-8,'#ffe9b0',44)}som(660,.2,'triangle');setTimeout(()=>som(990,.3,'triangle'),120);if(painel=='raca')desenharDlg()},2600);return}
  if(a=='comprarBarco'){const M=PG.mat=PG.mat||{};if((PG.moedas||0)<1000||(M.frag||0)<300){lojaMsg='Faltam moedas ou fragmentos.';desenharDlg();return}PG.moedas-=1000;M.frag-=300;PG.barco=1;lojaMsg='Barco comprado!';salvar();desenharDlg();return}
  if(a=='navegar'){fecharDlg();irMar();return}
  if(a=='virar'){const M=PG.mat=PG.mat||{};if((M.frag||0)<200)return;M.frag-=200;PG.ghoul=1;PG.carne={n:0};fecharDlg();aviso('Você virou um Ghoul! Agora derrote o Devorador para tentar conseguir a Kagune.');guardar();salvar();return}
@@ -1998,18 +2004,18 @@ function kagFx(ox,oy){const x=h.x-ox,y=h.y-oy;
  if(h.kg>0){const e=Math.sin((40-h.kg)/40*Math.PI);for(const p of h.kgp){const a=p.x-ox,b=p.y-oy;disco(g,a|0,b+2|0,10,4,'#16020a');if(h.kg>24)anelP(a,b+2,(40-h.kg)*1.7,'#ff2030',2,.5);for(const s of[-1,0,1])tent(g,a+s*4,b+2,a+s*12*e,b+2-(s?22:34)*e,s*.3,s?4:5)}}
  if(h.furia>0){auraP(x,y,['#ff7a3a','#ff2030','#a80f2c','#4a0614'],12);anelP(x,y+10,14+Math.sin(t*.15)*2,'#a80f2c',1,.5);if(h.ka&&h.furia%20>10)for(const s of h.ka)tent(g,x,y-9,s.x-ox,s.y-oy-6,.2,4);
   if(h.dy>-.7){R(g,'#14101a',x-5,y-10,10,4);for(let i=-4;i<5;i+=2)R(g,'#e8e0e0',x+i,y-8,1,1);R(g,'#ff1020',x+1,y-13,3,2);R(g,'#fff',x+2,y-13,1,1)}}}
-const dagaHab=()=>h.arma=='kraken'||h.arma=='cajado'||h.arma=='kagune'||h.arma=='vibora'||h.arma=='sombrias'||h.arma=='monarca'||h.arma=='duais';
-function hab1(){if(preso()||aberto||painel||!dagaHab()||h.c1>0)return;if(ehMago())return zoltraak();if(ehKag())return kagPerfurar();if(ehKr())return kraJato();
+const dagaHab=()=>h.arma=='blackflash'||h.arma=='kraken'||h.arma=='cajado'||h.arma=='kagune'||h.arma=='vibora'||h.arma=='sombrias'||h.arma=='monarca'||h.arma=='duais';
+function hab1(){if(ehBF()&&h.bfs>0)return bfTempo();if(preso()||aberto||painel||!dagaHab()||h.c1>0)return;if(ehBF())return bfSoco();if(ehMago())return zoltraak();if(ehKag())return kagPerfurar();if(ehKr())return kraJato();
  const al=habMan?null:slimes.filter(s=>Math.hypot(s.x-h.x,s.y-h.y)<(h.arma=='duais'?260:170)).sort((p,q)=>Math.hypot(p.x-h.x,p.y-h.y)-Math.hypot(q.x-h.x,q.y-h.y))[0];
  let dx=h.dx,dy=h.dy;if(al){dx=al.x-h.x;dy=al.y-h.y}const m=Math.hypot(dx,dy)||1;h.ddx=dx/m;h.ddy=dy/m;h.dx=h.ddx;h.dy=h.ddy;h.did=(h.did|0)+1;
  h.dash=h.arma=='duais'?Math.min(26,Math.max(14,Math.round(m/4.4)+7)):Math.min(16,Math.max(8,Math.round(m/4.4)+3));h.c1=h.arma=='monarca'||h.arma=='duais'?90:120;h.montado=0;h.atk=h.fila=0;som(420,.15,'sawtooth')}
-function hab2(){if(preso()||aberto||painel||!dagaHab()||h.c2>0)return;if(ehMago())return barreira();if(ehKag())return kagGarras();if(ehKr())return kraMare();h.flur=h.arma=='duais'?80:48;h.c2=h.arma=='monarca'||h.arma=='duais'?180:240;h.montado=0;h.atk=h.fila=0;som(520,.2,'sawtooth')}
-function habTick(){magTick();ariseTick();kagTick();kraTick();if(h.c1>0)h.c1--;if(h.c2>0)h.c2--;
+function hab2(){if(preso()||aberto||painel||!dagaHab()||h.c2>0)return;if(ehBF())return bfSalto();if(ehMago())return barreira();if(ehKag())return kagGarras();if(ehKr())return kraMare();h.flur=h.arma=='duais'?80:48;h.c2=h.arma=='monarca'||h.arma=='duais'?180:240;h.montado=0;h.atk=h.fila=0;som(520,.2,'sawtooth')}
+function habTick(){magTick();ariseTick();kagTick();kraTick();bfTick();if(h.c1>0)h.c1--;if(h.c2>0)h.c2--;
  if(h.dash>0){h.dash--;h.inv=Math.max(h.inv,3);mover(h,h.ddx*4.4,h.ddy*4.4);if(SOMB())fagS(h.x,h.y-8,3,.8);else fagulha(h.x,h.y-6,'#7dffa8',3);
   for(const s of slimes)if(s.dh!=h.did&&Math.hypot(s.x-h.x,s.y-h.y)<(h.arma=='duais'?38:20))golpeHab(s,h.arma=='duais'?8:3,h.ddx,h.ddy,h.arma=='duais'?7:5,1);
   if(!h.dash){const DU=h.arma=='duais';if(SOMB()){fagS(h.x,h.y-8,DU?70:40,DU?3:2.2);anelS(h.x,h.y-8,DU?36:24,DU?3.2:2);if(DU){anelS(h.x,h.y-8,28,1.8);anelS(h.x,h.y-8,20,4.4)}}else fagulha(h.x,h.y-8,'#fff',20);for(const s of slimes)if(Math.hypot(s.x-h.x,s.y-h.y)<(DU?70:28))golpeHab(s,DU?5:1,s.x-h.x,s.y-h.y,DU?8:4,0)}}
  if(h.flur>0){h.flur--;h.inv=Math.max(h.inv,3);if(h.flur%(h.arma=='duais'?4:6)==0){som(300+h.flur*4,.06,'sawtooth');const DU=h.arma=='duais';if(DU)fagS(h.x,h.y-8,10,2.4);for(const s of slimes)if(Math.hypot(s.x-h.x,s.y-h.y)<(DU?76:38))golpeHab(s,DU?3:1,s.x-h.x,s.y-h.y,DU?4:2.5,0)}}}
-function fxHab(ox,oy){if(!jogando)return;magFx(ox,oy);kagFx(ox,oy);kraFx(ox,oy);const x=h.x-ox,y=h.y-oy-8;
+function fxHab(ox,oy){if(!jogando)return;magFx(ox,oy);kagFx(ox,oy);kraFx(ox,oy);bfFx(ox,oy);const x=h.x-ox,y=h.y-oy-8;
  if(SOMB()){fxHabS(x,y);return}
  if(h.dash>0||h.flur>0)auraP(x,y,['#fff','#7dffa8','#2fa860','#0b4a2a'],8);
  if(h.flur>0){const a=t*.75;for(let i=0;i<2;i++){const b=a+i*3.1416;adaga(x+Math.cos(b)*16,y+Math.sin(b)*9,b+1.57,'#7dffa8')}
@@ -2033,9 +2039,11 @@ function contadorUI(){let el=$('contdano');if(!el){const st=document.createEleme
  if(b.textContent!=n){b.textContent=n;el.classList.remove('bate');void el.offsetWidth;el.classList.add('bate')}
  el.querySelector('u').style.width=C.resta/1.2+'%';el.style.opacity=C.resta>0?1:.7}
 function habUI(){contadorUI();if(jogando&&!tut&&PG&&!h.armas.includes('cajado')){h.armas.push('cajado');const j=h.barra.indexOf(null);if(j>=0)h.barra[j]='cajado';guardar();atualizarBarra();aviso('O cajado está no seu inventário!')}
+ if(jogando&&!tut&&PG&&!bfOk()&&h.armas.includes('blackflash')){h.armas=h.armas.filter(k=>k!='blackflash');h.barra=h.barra.map(k=>k=='blackflash'?null:k);if(h.arma=='blackflash')h.arma=h.armas[0];guardar();atualizarBarra()}
+ if(jogando&&!tut&&PG&&bfOk()&&!h.armas.includes('blackflash')){h.armas.push('blackflash');const j=h.barra.indexOf(null);if(j>=0)h.barra[j]='blackflash';atualizarBarra();aviso('Você recebeu o BLACK FLASH!')}
  if(jogando&&!tut&&PG&&!(PG.ghoul&&PG.kag)&&h.armas.includes('kagune')){h.armas=h.armas.filter(k=>k!='kagune');h.barra=h.barra.map(k=>k=='kagune'?null:k);if(h.arma=='kagune')h.arma=h.armas[0];guardar();atualizarBarra()}
  if(jogando&&!tut&&PG&&PG.ghoul&&PG.kag&&!h.armas.includes('kagune')){h.armas.push('kagune');const j=h.barra.indexOf(null);if(j>=0)h.barra[j]='kagune';atualizarBarra();aviso('Você recebeu a Kagune Rinkaku!')}const on=jogando&&!tut&&dagaHab()&&!aberto&&!painel;
- for(const[b,c,n]of[[$('hab1'),h.c1|0,ehMago()?'ZOLTRAAK':ehKag()?'PERFURAR':ehKr()?'JATO':'DASH'],[$('hab2'),h.c2|0,ehMago()?'BARREIRA':ehKag()?'GARRAS':ehKr()?'MARÉ':'CORTES']]){b.style.display=on?'block':'none';b.style.opacity=c>0?.45:1;b.style.borderColor=b.style.color=ehKr()?'#5fd4ff':ehKag()?'#ff3b55':SOMB()?PSOM[3]:'';b.style.background=ehKr()?'#06202e':ehKag()?'#1c040a':SOMB()?PSOM[0]:'';b.textContent=c>0?Math.ceil(c/60):n;b.style.fontSize=ehMago()?'8.5px':'';if(ehMago()){b.style.borderColor=b.style.color='#7fe8ff';b.style.background='#08182e'}}}
+ for(const[b,c,n]of[[$('hab1'),h.c1|0,ehBF()?'PUNHO':ehMago()?'ZOLTRAAK':ehKag()?'PERFURAR':ehKr()?'JATO':'DASH'],[$('hab2'),h.c2|0,ehBF()?'CHUTE':ehMago()?'BARREIRA':ehKag()?'GARRAS':ehKr()?'MARÉ':'CORTES']]){b.style.display=on?'block':'none';b.style.opacity=c>0?.45:1;b.style.borderColor=b.style.color=ehBF()?'#ff3b4d':ehKr()?'#5fd4ff':ehKag()?'#ff3b55':SOMB()?PSOM[3]:'';b.style.background=ehBF()?'#0a0306':ehKr()?'#06202e':ehKag()?'#1c040a':SOMB()?PSOM[0]:'';b.textContent=c>0?Math.ceil(c/60):n;b.style.fontSize=ehMago()?'8.5px':'';if(ehMago()){b.style.borderColor=b.style.color='#7fe8ff';b.style.background='#08182e'}}}
 const DROP={arm:20,anel:15,rel:10},BOSSN={Nor:'Arquimaga Velmora',Gh:'Devorador',Cac:'Estátua de Deus',Vib:'Chefe Víbora'};
 for(const k in BOSSN)for(const p in DROP)ITENS[p+k][3]+=` Drop: ${BOSSN[k]} (${DROP[p]}%).`;
 function dropBoss(k){if(!PG||tut)return;const novos=[];let extra=0;
@@ -2153,6 +2161,191 @@ function kraFx(ox,oy){const x=h.x-ox,y=h.y-oy;
  if(h.kra>0){auraP(x,y,['#e8fdff','#7fe8ff','#2f9bd8','#0a3a66'],12);anelP(x,y+10,14+Math.sin(t*.15)*2,'#7fe8ff',1,.5);anelP(x,y+8,(t*3)%240,'#7fe8ff',2,.3)}}
 const _di=desenharItem;desenharItem=function(x,id){if(id=='kraken'){for(let i=0;i<10;i++)disco(x,(4+i*.8)|0,(13-i)|0,3-i*.15,3-i*.15,i%2?'#bff4ff':'#2f9bd8');return}if(id=='cora'){disco(x,6,7,4,4,'#a0123a');disco(x,10,7,4,4,'#a0123a');R(x,'#a0123a',3,8,10,3);R(x,'#a0123a',5,11,6,2);R(x,'#a0123a',7,13,2,1);R(x,'#ff5a7a',5,5,2,2);R(x,'#7fe8ff',8,6,1,6);return}if(id=='relKr'){disco(x,8,8,7,7,'#0a3a66');disco(x,8,8,6,6,'#2f9bd8');disco(x,8,8,3,4,'#e8fdff');R(x,'#0b0414',8,6,1,5);return}return _di(x,id)};
 for(const id of['cora','kraken','relKr'])ICO[id]=novo(32,32,x=>{x.imageSmoothingEnabled=false;x.scale(2,2);desenharItem(x,id)}).toDataURL();
+/*P1*/
+/* ===== Human V2 (parte 1) ===== */
+const HV2_KILLS=40,HV2_FRAG=300;
+function nomeRaca(r){return r=='ghoul'?'Ghoul':r=='monarca'?'Monarca':r=='human'?(PG&&PG.hv2?'Human V2':'Human'):''}
+function corRaca(r){return r=='ghoul'?'#ff6b7d':r=='monarca'?'#c9a6ff':r=='human'?(PG&&PG.hv2?'#ff4a5a':'#ffe9b0'):'#fff'}
+function hvKill(n){if(!PG||tut||PG.raca!='human'||PG.hv2)return;const a=PG.hk||0;PG.hk=a+n;if(a<HV2_KILLS&&PG.hk>=HV2_KILLS){aviso('Inimigos suficientes! Procure o Mestre das Raças para despertar.');salvar()}else if((a/10|0)!=(PG.hk/10|0))salvar()}
+{const st=document.createElement('style');st.textContent=`.bf{display:flex;flex-direction:column;gap:10px;text-align:left;margin:8px 0}
+.bf-box{padding:10px;display:flex;flex-direction:column;gap:8px;background:linear-gradient(#1a0810ee,#07030aee);box-shadow:inset 0 0 0 1px #ff2a3a99,inset 0 0 0 3px #07030a;clip-path:polygon(12px 0,calc(100% - 12px) 0,100% 12px,100% calc(100% - 12px),calc(100% - 12px) 100%,12px 100%,0 calc(100% - 12px),0 12px)}
+.bf-top{flex-direction:row;align-items:center;gap:12px;background:radial-gradient(circle at 18% 40%,#ff2a3a44,transparent 62%),linear-gradient(#1a0810,#07030a)}
+.bf-top img{width:64px;height:64px;image-rendering:pixelated;flex:none;filter:drop-shadow(0 0 8px #ff2a3a)}
+.bf-top small{display:block;font:700 9px Cinzel,Georgia,serif;letter-spacing:.2em;color:#ff7a88;text-transform:uppercase}
+.bf-top b{display:block;font:700 17px Cinzel,Georgia,serif;letter-spacing:.06em;color:#fff0f0;text-shadow:0 0 10px #ff2a3a}
+.bf-top span{display:block;margin-top:3px;font:italic 600 11px/1.35 Georgia,serif;color:#e8c8cc}
+.bf h3{font:700 10px Cinzel,Georgia,serif;letter-spacing:.22em;color:#ff7a88;text-transform:uppercase}
+.bf-req{display:flex;gap:8px;align-items:center;padding:8px;background:#0e0509;border:1px solid #ff2a3a55}
+.bf-req img{width:32px;height:32px;image-rendering:pixelated;flex:none}
+.bf-req div{flex:1}
+.bf-req small{display:block;font:600 10px/1.2 Georgia,serif;color:#e8c8cc}
+.bf-req b{font:700 14px Cinzel,Georgia,serif;color:#fff6dc}
+.bf-req.ok b{color:#8ffcb0}.bf-req.falta b{color:#ff8a9c}
+.bf-req u{display:block;height:6px;margin-top:4px;background:#1a0a10;border:1px solid #55202a;text-decoration:none}
+.bf-req u i{display:block;height:100%;background:linear-gradient(#ff5a6a,#a0102a)}
+.bf-lib{display:flex;flex-direction:column;gap:4px;padding:8px;background:#0e0509;border:1px solid #ff2a3a44;font:600 11px/1.4 Georgia,serif;color:#f0dadc}
+.bf-lib b{font:700 12px Cinzel,Georgia,serif;color:#ffd0d4}`;document.head.appendChild(st)}
+let HVI=null;
+function hvIcones(){const bg=x=>{R(x,'#0a0508',0,0,24,24);R(x,'#a0102a',0,0,24,1);R(x,'#a0102a',0,23,24,1);R(x,'#a0102a',0,0,1,24);R(x,'#a0102a',23,0,1,24)};
+ const hum=(x,c1,c2,olho)=>{R(x,c2,8,3,8,8);R(x,c1,9,4,6,6);R(x,olho,10,6,1,1);R(x,olho,13,6,1,1);R(x,c2,6,12,12,9);R(x,c1,7,13,10,7);R(x,c2,3,13,3,6);R(x,c2,18,13,3,6)};
+ return{
+  human:novo(24,24,x=>{bg(x);hum(x,'#ffe9b0','#5a4420','#1b1430')}).toDataURL(),
+  hv2:novo(24,24,x=>{bg(x);hum(x,'#2a1020','#07030a','#ff2a3a');for(const[a,b,c]of[[19,2,2],[18,4,2],[17,6,2],[18,7,3],[16,9,2]])R(x,'#ff2a3a',a,b,c,2);R(x,'#fff',19,2,1,1);R(x,'#ff2a3a',4,4,2,2);R(x,'#ff2a3a',3,7,2,1)}).toDataURL(),
+  kills:novo(16,16,x=>{R(x,'#0a0508',0,0,16,16);for(let i=0;i<10;i++){R(x,'#ff2a3a',3+i,3+i,2,2);R(x,'#ff2a3a',11-i,3+i,2,2)}R(x,'#fff',7,7,2,2)}).toDataURL(),
+  frag:iconeFrag()}}
+function racaHtml(cab,fechar){
+ if(!HVI)HVI=hvIcones();
+ const r=PG.raca,fr=(PG.mat&&PG.mat.frag)||0,v2=!!PG.hv2;
+ const cor={ghoul:['#ff2d4d','#ff1a3a'],monarca:['#b48cf0','#7a2ad0'],human:v2?['#ff3b4d','#07030a']:['#ffe9b0','#b8792f']}[r]||['#ffcf5c','#b8792f'];
+ let html=cab('Mestre das Raças')+`<div class="caixa"><b>Sua raça: ${r?nomeRaca(r):'nenhuma'}</b><span>Ghoul: ganha a Fúria Kakuja e pode achar a Kagune, que cai do Devorador.<br>Monarca: ARISE enche 50% mais rápido, as sombras duram 30% mais e você causa +0,5 de dano.<br>Human: sem dom natural, mas pode despertar como Human V2 e liberar o poder Black Flash.</span><em>${r?'Girar de novo troca para outra raça.':'O destino sorteia entre Ghoul, Monarca e Human.'}</em></div><div class="caixa" style="text-align:center"><b id="rodaRaca" style="font-size:30px;letter-spacing:.08em;color:${cor[0]};text-shadow:0 0 12px ${cor[1]}">${racaGira?'...':r?nomeRaca(r):'?'}</b></div>`;
+ if(r=='human'&&!racaGira){
+  const hk=PG.hk||0,okK=hk>=HV2_KILLS,okF=fr>=HV2_FRAG,ok=okK&&okF;
+  const req=(ic,nm,have,need)=>`<div class="bf-req ${have>=need?'ok':'falta'}"><img src="${ic}" alt=""><div><small>${nm}</small><b>${Math.min(have,need)} / ${need}</b><u><i style="width:${Math.min(100,have/need*100|0)}%"></i></u></div></div>`;
+  html+=`<div class="bf"><div class="bf-box bf-top"><img src="${v2?HVI.hv2:HVI.human}" alt=""><div><small>Raça Human</small><b>${v2?'Human V2 desperto':'Despertar: Human V2'}</b><span>${v2?'A energia amaldiçoada corre em você.':'Prove sua força para liberar a energia amaldiçoada.'}</span></div></div>`+
+   (v2?bfPainel(true)
+   :`<div class="bf-box"><h3>Requisitos</h3>${req(HVI.kills,'Derrotar inimigos como Human',hk,HV2_KILLS)}${req(HVI.frag,'Fragmentos gastos no despertar',fr,HV2_FRAG)}</div>${bfPainel(false)}`)+`</div>`+(v2?'':bd('despertar','Despertar Human V2',ok?'ouro':'roxo'));
+ }
+ return html+(lojaMsg?`<p class="msg">${lojaMsg}</p>`:'')+(racaGira?'':bd('girar','Girar por 1000 fragmentos',fr>=1000?'ouro':'roxo'))+fechar}
+
+/* ===== Black Flash (parte 2) ===== */
+ITENS.blackflash=['Black Flash','armas','arma','Energia amaldiçoada nos punhos do Yuji Itadori: PUNHO DIVERGENTE, BLACK FLASH, CHUTE MANJI e SEQUÊNCIA NEGRA (barra). Só quem despertou como Human V2.'];
+ARMAS.blackflash={alc:18,vel:.55,dano:2,cone:-.15};
+const ehBF=()=>h.arma=='blackflash';
+const bfOk=()=>!!(PG&&PG.raca=='human'&&PG.hv2);
+const bfAlvo=r=>slimes.filter(s=>s.vida>0&&Math.hypot(s.x-h.x,s.y-h.y)<r).sort((p,q)=>Math.hypot(p.x-h.x,p.y-h.y)-Math.hypot(q.x-h.x,q.y-h.y))[0];
+function bfCorredor(dx,dy,L,W,fn){for(const s of slimes){if(s.vida<=0)continue;const a=s.x-h.x,b=s.y-h.y,fr=a*dx+b*dy,la=Math.abs(a*dy-b*dx),k=s.kr?100:0;if(fr>-10&&fr<L+k&&la<W+k)fn(s)}}
+function bfPart(x,y,n,v=3){for(let i=0;i<n;i++)part.push({x,y,c:i%2?'#ff2a3a':'#07030a',vx:(Math.random()-.5)*v,vy:(Math.random()-.5)*v*.8-.4,v:24})}
+/* ===== Yuji Itadori: Punho Divergente, Black Flash, Chute Manji, Sequência Negra ===== */
+const BF_BRACO=6; /* tamanho fixo do braço: nunca estica, só gira e aponta */
+const BFCS=['#d4162a','#07030a','#ffb3b8'];
+const bfZona=()=>h.bfzt>0?(h.bfz||0):0;
+/* alcance do braço no soco (do ombro até o punho): sempre entre -2 e BF_BRACO */
+function bfAlcance(k){return k>26?-2*(32-k)/6:k>22?-2:k>16?-2+(BF_BRACO+2)*(22-k)/6:k>11?BF_BRACO:BF_BRACO*k/11}
+/* habilidade 1: Punho Divergente. Dois impactos: o físico na hora e o de energia depois. Tocar de novo na hora do impacto vira BLACK FLASH */
+function bfSoco(){const al=habMan?null:bfAlvo(130);let dx=h.dx,dy=h.dy;if(al){dx=al.x-h.x;dy=al.y-h.y}const m=Math.hypot(dx,dy)||1;h.ddx=h.dx=dx/m;h.ddy=h.dy=dy/m;h.montado=0;h.atk=h.fila=0;h.bfs=32;h.bfT=null;h.bfd=0;h.bfn=0;h.bfj=1;h.bfk=0;h.c1=100;som(240,.08,'square')}
+/* segundo toque: só vale na janela logo antes do impacto (energia encostando no soco) */
+function bfTempo(){if(h.bfs>=17&&h.bfs<=26&&!h.bfn&&h.bfj){h.bfn=1;h.bfj=0;som(1500,.05,'square');setTimeout(()=>som(300,.08,'sawtooth'),30)}}
+/* Black Flash: um único impacto com 2,5x de força, espaço distorcido, faíscas pretas com borda vermelha. Cada um seguido aumenta a ZONA */
+function bfFlash(T,base,fim){const z=bfZona(),dm=Math.round(base*(1+.25*z));let n=0;
+ for(const s of T){if(s.vida<=0)continue;golpeHab(s,dm,s.x-h.x,s.y-h.y,fim?16:11,0);h.bfe.push({x:s.x,y:s.y-6,t:26,m:26,f:1});bfPart(s.x,s.y-6,22,5);n++}
+ if(n){h.bfz=Math.min(4,z+1);h.bfzt=420;h.bfsk=10;h.bfv=8;h.c1=Math.min(h.c1,50);aviso(h.bfz>1?'BLACK FLASH x'+h.bfz+'! ZONA!':'BLACK FLASH!');
+  som(45,.5,'sawtooth');setTimeout(()=>som(1400,.08,'square'),20);setTimeout(()=>som(90,.25,'sawtooth'),60)}
+ return n}
+/* habilidade 2: Chute Manji. Chute giratório que afasta os inimigos; se acertar, o Punho Divergente recarrega na hora */
+function bfSalto(){const al=habMan?null:bfAlvo(120);let dx=h.dx,dy=h.dy;if(al){dx=al.x-h.x;dy=al.y-h.y}const m=Math.hypot(dx,dy)||1;h.ddx=h.dx=dx/m;h.ddy=h.dy=dy/m;h.montado=0;h.atk=h.fila=0;h.bfs=0;h.bfk=22;h.c2=140;som(180,.1,'triangle')}
+/* barra de fúria: Sequência Negra. Cerca o inimigo em disparada e acerta 3 Black Flash seguidos */
+function bfFuria(){if(!jogando||tut||preso()||aberto||painel||h.morte||h.bfc>0||(h.bfb||0)<100)return;
+ const al=bfAlvo(260);if(!al){aviso('Sem inimigo por perto para a Sequência Negra');return}
+ const a=Math.atan2(al.y-h.y,al.x-h.x);h.ddx=h.dx=Math.cos(a);h.ddy=h.dy=Math.sin(a);
+ h.bfa=al;h.bfb=0;h.bfc=76;h.bfs=h.bfk=0;h.montado=0;h.atk=h.fila=0;som(50,.5,'sawtooth');aviso('SEQUÊNCIA NEGRA!')}
+function bfCerca(i){let s=h.bfa;if(!s||s.vida<=0){s=bfAlvo(180);h.bfa=s}if(!s)return;
+ const x0=h.x,y0=h.y,base=Math.atan2(h.y-s.y,h.x-s.x)+i*2.1;let p=null;
+ for(let j=0;j<8&&!p;j++){const a=base+(j%2?1:-1)*Math.ceil(j/2)*.5,px=s.x+Math.cos(a)*15,py=s.y+Math.sin(a)*15,d=Math.hypot(px-x0,py-y0),n=Math.max(1,Math.ceil(d/8));let ok=true;for(let q=1;q<=n;q++)if(bloq(x0+(px-x0)*q/n,y0+(py-y0)*q/n)){ok=false;break}if(ok)p=[px,py]}
+ if(p){h.bfw.push({x:x0,y:y0,t:22});h.bfl={x0,y0,x1:p[0],y1:p[1],t:14};h.x=p[0];h.y=p[1]}
+ const a=Math.atan2(s.y-h.y,s.x-h.x);h.ddx=h.dx=Math.cos(a);h.ddy=h.dy=Math.sin(a);
+ bfFlash([s],16,i==2);bfPart(x0,y0-4,10)}
+function bfTick(){h.bfe=h.bfe||[];h.bfw=h.bfw||[];
+ if(h.bfzt>0&&!--h.bfzt)h.bfz=0;
+ if(h.bfv>0)h.bfv--;
+ if(h.bfsk>0){h.bfsk--;const a=h.bfsk*.45;cv.style.transform=h.bfsk?`translate(${((Math.random()-.5)*a*2).toFixed(1)}px,${((Math.random()-.5)*a*2).toFixed(1)}px)`:''}
+ if(h.bfs>0){h.bfs--;const k=h.bfs;
+  if(k>=16&&k<=22)mover(h,h.ddx*2,h.ddy*2);
+  if(k==16){const T=[];bfCorredor(h.ddx,h.ddy,46,22,s=>T.push(s));h.bfj=0;
+   if(!h.bfn&&T.length&&Math.random()<.1+.25*bfZona())h.bfn=1;
+   if(h.bfn&&T.length)bfFlash(T,20,0);
+   else{h.bfn=0;for(const s of T)golpeHab(s,3,h.ddx,h.ddy,3,0);h.bfT=T;h.bfd=T.length?12:0;if(T.length)som(130,.12,'square')}}}
+ if(h.bfd>0){h.bfd--;if(!h.bfd&&h.bfT){let n=0;for(const s of h.bfT)if(s.vida>0){golpeHab(s,5,s.x-h.x,s.y-h.y,7,0);h.bfe.push({x:s.x,y:s.y-6,t:14,m:14});n++}if(n){som(260,.12,'triangle');setTimeout(()=>som(900,.06,'square'),30)}h.bfT=null}}
+ if(h.bfk>0){h.bfk--;h.bfq=Math.max(h.bfq||0,3);const k=h.bfk;
+  if(k>=8&&k<=16)mover(h,h.ddx*1.2,h.ddy*1.2);
+  if(k==12){let n=0;for(const s of slimes){if(s.vida<=0)continue;if(Math.hypot(s.x-h.x,s.y-h.y)<30+(s.kr?100:0)){golpeHab(s,4,s.x-h.x,s.y-h.y,10,0);h.bfe.push({x:s.x,y:s.y-8,t:12,m:12,k:1});n++}}
+   if(n){h.c1=0;aviso('Combo! Punho Divergente pronto');som(80,.2,'sawtooth')}else som(220,.1,'triangle')}}
+ for(const e of h.bfe)e.t--;h.bfe=h.bfe.filter(e=>e.t>0);for(const w of h.bfw)w.t--;h.bfw=h.bfw.filter(w=>w.t>0);if(h.bfl&&--h.bfl.t<=0)h.bfl=null;
+ if(h.bfq>0){h.bfq--;h.inv=Math.max(h.inv,3)}
+ if(h.bfc>0){h.bfc--;h.inv=Math.max(h.inv,3);const k=h.bfc;if(k==60)bfCerca(0);else if(k==42)bfCerca(1);else if(k==24)bfCerca(2);if(!k)h.bfa=null}}
+/* ataque comum: socos com o braço do tamanho normal (a mão só gira e aponta) */
+function bfGolpe(a,q){const ax=Math.cos(a),ay=Math.sin(a),e=Math.sin(Math.PI*Math.max(0,Math.min(1,(q-.1)/.65)))**.8,sd=h.combo==1?-1:1,
+ sx=sd*4,sy=-8,r=2+(BF_BRACO-2)*e,ex=sx+ax*r,ey=sy+ay*r*.8;
+ braco(sx,sy,ex,ey);disco(g,ex|0,ey|0,2,2,'#07030a');R(g,'#d9a37a',ex-1,ey-1,2,2);
+ if(e>.55){R(g,'#ff2a3a',ex+ax*3-1,ey+ay*2.4-1,2,2);if(h.combo==2)brilho(ex+ax*3,ey+ay*2.4,3,'#ff2a3a')}}
+function bfRaio(x0,y0,x1,y1,seg,j,cs){const P=[[x0,y0]];for(let i=1;i<seg;i++){const k=i/seg;P.push([x0+(x1-x0)*k+(Math.random()-.5)*j,y0+(y1-y0)*k+(Math.random()-.5)*j*.8])}P.push([x1,y1]);
+ for(let i=0;i<P.length-1;i++)linha(P[i][0],P[i][1],P[i+1][0],P[i+1][1],cs[0],4);for(let i=0;i<P.length-1;i++)linha(P[i][0],P[i][1],P[i+1][0],P[i+1][1],cs[1],2);for(let i=0;i<P.length-1;i+=2)linha(P[i][0],P[i][1],P[i+1][0],P[i+1][1],cs[2],1)}
+/* explosão do Black Flash: distorção do espaço + raios pretos com contorno vermelho */
+function bfBurst(sx,sy,p){const r=3+p*24,a0=t*.7;
+ if(p<.25)brilho(sx,sy,Math.max(2,(12-p*30)|0),'#fff');
+ for(let w=0;w<2;w++){const rr=r*(w?.62:1),n=Math.max(16,(rr*2.4)|0);for(let i=0;i<n;i++){const a=i/n*6.2832,j=1+.16*Math.sin(a*5+a0+w*2)+(Math.random()-.5)*.08;g.globalAlpha=Math.max(0,1-p*.7);R(g,w?'#07030a':'#d4162a',sx+Math.cos(a)*rr*j,sy+Math.sin(a)*rr*j*.7,w?3:2,w?3:2)}}
+ g.globalAlpha=1;
+ if(p<.8)disco(g,sx|0,sy|0,Math.max(1,(5-p*6)|0),Math.max(1,(4-p*5)|0),'#07030a');
+ if(p<.7)for(let i=0;i<8;i++){const a=i*.785+(i%2?.2:0)+Math.floor(t/2)*.37,L=8+(i*7%5)*5+p*14;bfRaio(sx,sy,sx+Math.cos(a)*L,sy+Math.sin(a)*L*.75,4,8,BFCS)}}
+function bfFx(ox,oy){if(!jogando||!h)return;const x=h.x-ox,y=h.y-oy;
+ if(ehBF()&&!h.morte&&!(h.bfc>0))auraP(x,y,['#ff4a5a','#a0102a','#2a0510','#07030a'],4,24);
+ if(ehBF()&&!h.morte&&bfZona()>0&&t%5==0){const a=Math.random()*6.283;bfRaio(x+Math.cos(a)*5,y-8+Math.sin(a)*5,x+Math.cos(a)*(11+Math.random()*5),y-8+Math.sin(a)*(9+Math.random()*4),3,5,BFCS)}
+ const soco=r=>{const sd=h.ddx>=0?1:-1,sx=x+sd*4,sy=y-8,ex=sx+h.ddx*r,ey=sy+h.ddy*r*.8;braco(sx,sy,ex,ey);disco(g,ex|0,ey|0,2,2,'#07030a');R(g,'#d9a37a',ex-1,ey-1,2,2);return[ex,ey]};
+ if(h.bfs>0){const k=h.bfs,[ex,ey]=soco(bfAlcance(k));
+  if(k<=26&&k>=17&&!h.bfn&&h.bfj){const p=(26-k)/9;anelP(ex,ey,9-7*p,p>.7?'#fff':'#ff2a3a',1,1);if(!window.bfDica){window.bfDica=1;aviso('Toque PUNHO de novo quando o anel fechar: BLACK FLASH!')}}
+  if(h.bfn&&k>16&&k<=26){disco(g,ex|0,ey|0,3,3,'#07030a');anelP(ex,ey,4+Math.sin(t),'#ff2a3a',1,1);if(t%2==0)bfRaio(ex,ey,ex+(Math.random()-.5)*14,ey+(Math.random()-.5)*12,3,5,BFCS)}
+  if(k<=16&&k>=12)brilho(ex+h.ddx*2,ey+h.ddy*1.6,h.bfn?4:2,h.bfn?'#ff2a3a':'#fff')}
+ if(h.bfd>0&&h.bfT)for(const s of h.bfT){if(s.vida<=0)continue;const sx=s.x-ox,sy=s.y-oy-6;anelP(sx,sy,2+h.bfd*1.6,'#bfe6ff',1,.8);if(h.bfd<6)disco(g,sx|0,sy|0,2,2,'#e8f6ff')}
+ for(const e of h.bfe||[]){const p=1-e.t/(e.m||18),sx=e.x-ox,sy=e.y-oy;
+  if(e.f)bfBurst(sx,sy,p);
+  else if(e.k){g.globalAlpha=1-p;anelP(sx,sy,3+p*14,'#fff',1,.7);g.globalAlpha=1}
+  else{g.globalAlpha=1-p;anelP(sx,sy,3+p*12,'#bfe6ff',1,.7);g.globalAlpha=1;if(e.t>10)brilho(sx,sy,4,'#e8f6ff')}}
+ if(h.bfk>0){const k=h.bfk,p=Math.max(0,Math.min(1,(19-k)/12)),a=Math.atan2(h.ddy,h.ddx)+p*6.2832,hx=x,hy=y-3;
+  if(k<=19&&k>=7){const lx=hx+Math.cos(a)*7,ly=hy+Math.sin(a)*5.6;for(let i=1;i<9;i++){const b=a-i*.22;g.globalAlpha=.7*(1-i/9);R(g,'#fff',hx+Math.cos(b)*(7-i*.3),hy+Math.sin(b)*(5.6-i*.2),2,2)}g.globalAlpha=1;linha(hx,hy,lx,ly,'#07030a',3);linha(hx,hy,lx,ly,'#4a3a52',2);R(g,'#e8e0e0',lx-1,ly-1,3,3)}}
+ if(h.bfl){const f=h.bfl.t/14,X0=h.bfl.x0-ox,Y0=h.bfl.y0-oy-8,X1=h.bfl.x1-ox,Y1=h.bfl.y1-oy-8;g.globalAlpha=f;linha(X0,Y0,X1,Y1,'#07030a',5);linha(X0,Y0,X1,Y1,'#d4162a',2);g.globalAlpha=1}
+ for(const w of h.bfw||[]){const p=1-w.t/22,sx=w.x-ox,sy=w.y-oy;g.globalAlpha=Math.max(0,.6-p*.6);R(g,'#07030a',sx-3,sy-14,6,14);R(g,'#d4162a',sx-3,sy-14,1,14);g.globalAlpha=1}
+ if(h.bfc>0){const k=h.bfc;
+  if(k>60){const p=(76-k)/16,[fx,fy]=soco(-2+3*p);disco(g,fx|0,fy|0,2+(p*2|0),2+(p*2|0),'#07030a');anelP(fx,fy,9-p*6,'#ff2a3a',1,1);anelP(x,y+2,10+p*14,'#07030a',3,.4);
+   for(let i=0;i<8;i++){const a=i*.785+t*.2,d=(24-p*18)*(1-((t*.07+i*.1)%1)*.8);R(g,i%2?'#ff2a3a':'#fff',fx+Math.cos(a)*d,fy+Math.sin(a)*d*.8,2,2)}}
+  else for(const hk of[60,42,24])if(k<=hk&&k>=hk-8){const[fx,fy]=soco(BF_BRACO);brilho(fx+h.ddx*2,fy+h.ddy*1.6,k>=hk-3?5:2,'#ff2a3a')}}
+ if(h.bfv>0){const v=h.bfv;g.globalAlpha=v>=6?.5:v>=3?.35:.12;R(g,v>=3&&v<6?'#fff':'#07030a',0,0,VW,VH);g.globalAlpha=1}}
+/* painel */
+const BFH=[
+ {ic:'soco',nome:'PUNHO DIVERGENTE',tecla:'Tecla Q',rec:'Recarga 1,7 s',cap:['Soco','Atraso','Black Flash'],txt:['Um soco com o braço normal: o primeiro impacto físico acerta na hora (3 de dano).','A energia amaldiçoada chega um instante depois e acerta o mesmo alvo (5 de dano), como o Punho Divergente do Itadori.','Toque de novo quando o anel vermelho fechar no punho: a energia encosta no soco quase no mesmo instante e vira BLACK FLASH.','Black Flash: um único impacto com 2,5x a força (20 de dano), faíscas pretas com borda vermelha e o espaço se distorce.','Às vezes o Black Flash sai por sorte. Depois de acertar um você entra na ZONA: a chance e o dano sobem a cada Black Flash seguido (até 4).']},
+ {ic:'salto',nome:'CHUTE MANJI',tecla:'Tecla R',rec:'Recarga 2,3 s',cap:['Gira','Chute','Combo'],txt:['Um chute giratório rápido em volta de você (4 de dano).','Empurra os inimigos para longe e você fica protegido durante o giro.','Se acertar alguém, o Punho Divergente recarrega na hora para você encaixar um Black Flash logo em seguida.']},
+ {ic:'furia',nome:'SEQUÊNCIA NEGRA',tecla:'Barra de fúria (ou tecla F)',rec:'Barra em 100%',cap:['Foco','Cerca','3 Flash'],txt:['Cada inimigo derrotado enche a barra. Chefes enchem muito.','Com a barra cheia, toque nela: você se concentra e cerca o inimigo mais próximo em disparada.','Acerta 3 Black Flash seguidos, cada um mais forte que o anterior (a Zona sobe a cada acerto).','Você fica protegido durante a sequência. Precisa de um inimigo por perto.']}];
+let BFI=null;
+function bfIcons(){const K='#07030a',RD='#ff2a3a',DR='#a0102a',SK='#d9a37a';
+ const hero=(x,cx,cy)=>{R(x,K,cx-2,cy-7,5,5);R(x,SK,cx-1,cy-6,3,3);R(x,K,cx-2,cy-2,5,7);R(x,'#2a1020',cx-1,cy-1,3,5)};
+ const fist=(x,cx,cy)=>{R(x,K,cx,cy,5,5);R(x,SK,cx+1,cy+1,3,3)};
+ const slime=(x,cx,cy)=>{disco(x,cx,cy,5,4,'#35245f');disco(x,cx,cy-1,4,3,'#7e55c7');R(x,'#1c1233',cx-2,cy-1,1,2);R(x,'#1c1233',cx+1,cy-1,1,2)};
+ const star=(x,cx,cy,r,c)=>{R(x,c,cx-r,cy,r*2+1,1);R(x,c,cx,cy-r,1,r*2+1);R(x,'#fff',cx-1,cy-1,3,3)};
+ const burst=(x,cx,cy,r)=>{disco(x,cx,cy,r,r,K);disco(x,cx,cy,r-2,r-2,'#1a0a14');for(let i=0;i<8;i++){const a=i*.785;R(x,RD,cx+Math.cos(a)*(r+1)-1,cy+Math.sin(a)*(r+1)-1,2,2)}R(x,RD,cx-1,cy-1,3,3);R(x,'#fff',cx,cy,1,1)};
+ const ray=(x,P,c)=>{for(let i=0;i<P.length-1;i++){const[a,b]=P[i],[d,e]=P[i+1],n=Math.max(Math.abs(d-a),Math.abs(e-b),1);for(let k=0;k<=n;k++)R(x,c,Math.round(a+(d-a)*k/n),Math.round(b+(e-b)*k/n),1,1)}};
+ const bolt=(x,P)=>{ray(x,P.map(([a,b])=>[a+1,b]),K);ray(x,P.map(([a,b])=>[a-1,b]),K);ray(x,P,RD);R(x,'#fff',P[1][0],P[1][1],1,1)};
+ const F={
+  soco1:x=>{hero(x,5,17);R(x,K,8,14,2,2);fist(x,10,12);slime(x,20,17);star(x,15,14,3,'#ff9aa4')},
+  soco2:x=>{hero(x,5,17);R(x,K,8,14,2,2);fist(x,10,12);slime(x,20,17);R(x,RD,15,14,1,1);R(x,DR,16,16,1,1);R(x,RD,17,15,1,1);R(x,'#cfa0a6',9,5,1,1);R(x,'#cfa0a6',12,5,1,1);R(x,'#cfa0a6',15,5,1,1)},
+  soco3:x=>{hero(x,5,17);R(x,K,8,14,2,2);fist(x,10,12);burst(x,19,16,5);ray(x,[[19,10],[17,7],[19,4]],RD);ray(x,[[23,15],[21,12]],RD)},
+  salto1:x=>{hero(x,6,17);R(x,K,9,17,5,2);R(x,'#e8e0e0',14,17,2,2);slime(x,20,17)},
+  salto2:x=>{hero(x,12,17);for(let i=0;i<14;i++){const a=i*.45;R(x,i%2?RD:'#fff',12+Math.cos(a)*8,16+Math.sin(a)*6,1,1)}},
+  salto3:x=>{hero(x,6,17);R(x,K,9,17,5,2);slime(x,19,12);star(x,15,15,3,'#fff');R(x,RD,16,19,1,1);R(x,RD,18,20,1,1)},
+  furia1:x=>{hero(x,6,17);R(x,K,8,9,2,6);burst(x,10,6,4);R(x,RD,16,3,1,1);R(x,RD,15,10,1,1);R(x,'#fff',5,3,1,1);R(x,RD,3,8,1,1)},
+  furia2:x=>{slime(x,16,14);hero(x,5,18);R(x,'#4a1020',19,6,3,6);R(x,'#4a1020',21,19,3,4);ray(x,[[6,18],[12,10],[19,8]],RD);ray(x,[[7,19],[14,21],[20,20]],'#4a1020')},
+  furia3:x=>{slime(x,12,15);burst(x,5,6,3);burst(x,19,7,3);burst(x,12,21,3)}};
+ const bg=x=>{R(x,'#0a0508',0,0,24,24);R(x,DR,0,0,24,1);R(x,DR,0,23,24,1);R(x,DR,0,0,1,24);R(x,DR,23,0,1,24)};
+ const out={};for(const k of['soco','salto','furia']){out[k]=novo(24,24,x=>{bg(x);F[k+'3'](x)}).toDataURL();out[k+'3']=novo(72,24,x=>{for(let i=1;i<=3;i++){x.save();x.translate((i-1)*24,0);bg(x);F[k+i](x);x.restore()}}).toDataURL()}return out}
+function bfPainel(v2){if(!BFI)BFI=bfIcons();
+ const bar=(nm,v)=>`<div class="fj-bar"><span>${nm}</span><i>${[1,2,3,4,5].map(k=>`<u class="${k<=v?'on':''}"></u>`).join('')}</i></div>`;
+ const habs=BFH.map(a=>`<div class="bf-hab"><div class="bf-hab-top"><img class="bf-ic" src="${BFI[a.ic]}" alt=""><div><b>${a.nome}</b><em>${a.tecla} | ${a.rec}</em></div></div><div class="bf-demo"><img class="bf-strip" src="${BFI[a.ic+'3']}" alt=""><div class="bf-cap">${a.cap.map((c,i)=>`<span>${i+1}. ${c}</span>`).join('')}</div></div><ul>${a.txt.map(t=>`<li>${t}</li>`).join('')}</ul></div>`).join('');
+ const acao=v2?(h.armas.includes('blackflash')?(h.arma=='blackflash'?'<span class="est">Em uso</span>':bd('equipar','Equipar o Black Flash','ouro','blackflash')):''):'';
+ return `<div class="bf-box"><div class="fj-nome"><img src="${ICO.blackflash}" alt=""><div><b>Black Flash</b><small>${ITENS.blackflash[3]}</small></div></div><h3>Atributos</h3>${bar('Dano',3)}${bar('Velocidade',5)}${bar('Alcance',2)}<h3>${v2?'Habilidades':'O que você libera'}</h3>${habs}${acao}</div>`}
+{const st=document.createElement('style');st.textContent=`.bf-hab{display:flex;flex-direction:column;gap:6px;padding:8px;background:#0e0509;border:1px solid #ff2a3a44}
+.bf-hab-top{display:flex;gap:10px;align-items:center}
+.bf-ic{width:56px;height:56px;image-rendering:pixelated;flex:none;animation:bfp 2s ease-in-out infinite}
+@keyframes bfp{50%{transform:scale(1.07);filter:brightness(1.4) drop-shadow(0 0 6px #ff2a3a)}}
+.bf-hab b{font:700 13px Cinzel,Georgia,serif;color:#ffd0d4}
+.bf-hab em{display:block;font:normal 600 10px Georgia,serif;color:#ff7a88}
+.bf-demo{width:100%;max-width:252px;margin:2px auto}
+.bf-strip{display:block;width:100%;image-rendering:pixelated;box-shadow:0 0 0 1px #ff2a3a66}
+.bf-cap{display:grid;grid-template-columns:repeat(3,1fr);margin-top:3px;text-align:center}
+.bf-cap span{font:700 9px Cinzel,Georgia,serif;color:#cfa0a6}
+.bf-hab ul{margin:2px 0 0 14px;font:600 10.5px/1.4 Georgia,serif;color:#f0dadc}
+.bf .fj-nome img{filter:drop-shadow(0 0 8px #ff2a3a)}.bf .fj-nome b{color:#ffd0d4}.bf .fj-nome small{color:#e8c8cc}
+.bf .fj-bar u.on{background:linear-gradient(#ff7a88,#a0102a);border-color:#ff9aa4}`;document.head.appendChild(st)}
+/* ícone do item */
+{const _d2=desenharItem;desenharItem=function(x,id){if(id=='blackflash'){disco(x,8,8,7,7,'#07030a');disco(x,8,8,6,6,'#1a0a14');for(const[a,b,w]of[[11,1,2],[10,2,2],[9,3,2],[8,4,3]])R(x,'#ff2a3a',a,b,w,1);R(x,'#fff',11,1,1,1);R(x,'#07030a',4,6,8,7);R(x,'#d9a37a',5,7,6,5);R(x,'#b4805a',5,10,6,2);R(x,'#07030a',7,7,1,3);R(x,'#07030a',9,7,1,3);R(x,'#ff2a3a',3,12,2,1);R(x,'#ff2a3a',12,5,2,1);return}return _d2(x,id)}}
+ICO.blackflash=novo(32,32,x=>{x.imageSmoothingEnabled=false;x.scale(2,2);desenharItem(x,'blackflash')}).toDataURL();
+
 const DROPKAG=35;
 /* ===== painel do chefe: vida + drops com porcentagem ===== */
 const BOSSI={Vib:['Chefe Víbora',[['Adagas do Víbora',50,()=>h.armas.includes('vibora')]]],Gh:['O Devorador',[['Kagune Rinkaku',DROPKAG,()=>!!PG.kag,()=>!!PG.ghoul]]],Nor:['Arquimaga Velmora',[['Poder de Velmora',10,()=>h.tenho.includes('podArq')]]],Cac:['Estátua de Deus',[]],Kr:['Kraken',[['500 fragmentos',100,()=>false],['10.000 moedas',100,()=>false],['Relíquia do Kraken',100,()=>h.tenho.includes('relKr')],['Coração do Kraken',40,()=>!!PG.kraken||h.qtd.cora>0]]]};
@@ -2190,11 +2383,11 @@ if(DEV){
  const tem2=id=>{const c=ITENS[id][1];return c=='armas'?h.armas.includes(id):c=='uso'?(h.qtd[id]||0)>0:h.tenho.includes(id)};
  const noBarra=id=>{if(!h.barra.includes(id)){const j=h.barra.indexOf(null);if(j>=0)h.barra[j]=id}};
  const dar=id=>{const c=ITENS[id][1];
-  if(c=='armas'){if(id=='kagune'){PG.ghoul=1;PG.kag=1}if(!h.armas.includes(id))h.armas.push(id);noBarra(id)}
+  if(c=='armas'){if(id=='kagune'){PG.ghoul=1;PG.kag=1}if(id=='blackflash'){PG.raca='human';PG.hv2=1}if(!h.armas.includes(id))h.armas.push(id);noBarra(id)}
   else if(c=='uso'){h.qtd[id]=(h.qtd[id]||0)+10;noBarra(id)}
   else if(!h.tenho.includes(id))h.tenho.push(id)};
  const tirar=id=>{const c=ITENS[id][1];
-  if(c=='armas'){if(id=='kagune')PG.kag=0;h.armas=h.armas.filter(k=>k!=id);h.barra=h.barra.map(v=>v==id?null:v);if(h.arma==id&&h.armas.length)h.arma=h.armas[0]}
+  if(c=='armas'){if(id=='kagune')PG.kag=0;if(id=='blackflash')PG.hv2=0;h.armas=h.armas.filter(k=>k!=id);h.barra=h.barra.map(v=>v==id?null:v);if(h.arma==id&&h.armas.length)h.arma=h.armas[0]}
   else if(c=='uso'){h.qtd[id]=0;h.barra=h.barra.map(v=>v==id?null:v)}
   else{h.tenho=h.tenho.filter(k=>k!=id);for(const k in h.eq)if(h.eq[k]==id)h.eq[k]=null}};
  const pode=()=>{if(!PG||!jogando){aviso('Comece o jogo primeiro.');return false}if(tut){aviso('Termine o tutorial primeiro.');return false}return true};
@@ -2306,13 +2499,13 @@ function montarSprSom(){const I=[],B=[],T=[];
  for(let f=0;f<4;f++){I.push(mkS(46,46,x=>dIgris(x,f)));B.push(mkS(46,39,x=>dBeru(x,f)));T.push(mkS(60,46,x=>dTank(x,f)))}
  sprSom={igris:I,beru:B,tank:T}}
 
-function arise(){if(ehMago())return catastravia();if(ehKr())return kraTsunami();if(ehKag())return kagFuria();if(!jogando||tut||preso()||aberto||painel||h.morte||!ariseOk()||(h.ar||0)<100||sombrasA.length)return;
+function arise(){if(ehBF())return bfFuria();if(ehMago())return catastravia();if(ehKr())return kraTsunami();if(ehKag())return kagFuria();if(!jogando||tut||preso()||aberto||painel||h.morte||!ariseOk()||(h.ar||0)<100||sombrasA.length)return;
  if(!sprSom)montarSprSom();
  sombrasA=['igris','beru','tank'].map(k=>({k,...SOMD[k],dano:SOMD[k].dano*(h.arma=='duais'?2:1),x:h.x+SOMD[k].ox*1.5,y:h.y+SOMD[k].oy,vida:Math.round(ARV*(tem('relCac')?1.3:1)*(h.arma=='duais'?1.5:1)*(racaM()?1.3:1)),cd:20,f:0,atk:0,dir:1,anda:0}));
  h.ar=0;h.arAv=0;h.arFx=50;h.montado=0;
  for(const a of sombrasA){fagS(a.x,a.y-8,34,1.8);anelS(a.x,a.y-2,22,2)}fagS(h.x,h.y-8,30,1.6);
  aviso('ARISE! Igris, Beru e Tank atendem ao seu chamado.');som(140,.4,'sawtooth');setTimeout(()=>som(280,.3,'sawtooth'),130);setTimeout(()=>som(560,.4,'triangle'),260)}
-function ariseGanha(n,chefes){if(ehMago()){if(h.cat>0)return;const a=h.mg||0;h.mg=Math.min(100,a+(n*12+chefes*50)*(tem('anelNor')?1.5:1));if(h.mg>=100&&a<100)aviso('Catastravia pronta! Toque na barra azul.');return}if(ehKr()){if(h.kra>0)return;const a=h.kb||0;h.kb=Math.min(100,a+(n*12+chefes*50)*(tem('relKr')?1.5:1));if(h.kb>=100&&a<100)aviso('Tsunami pronto! Toque na barra.');return}if(ehKag()){if(h.furia>0)return;const a=h.kr||0;h.kr=Math.min(100,a+n*12+chefes*50);if(h.kr>=100&&a<100)aviso('Fúria Kakuja pronta! Toque na barra vermelha.');return}if(!ariseOk()||sombrasA.length)return;h.ar=Math.min(100,(h.ar||0)+(n*(h.arma=='monarca'||h.arma=='duais'?14:10)+chefes*50)*(racaM()?1.5:1));
+function ariseGanha(n,chefes){hvKill(n);if(ehBF()){if(h.bfc>0)return;const a=h.bfb||0;h.bfb=Math.min(100,a+n*12+chefes*50);if(h.bfb>=100&&a<100)aviso('Fúria Negra pronta! Toque na barra.');return}if(ehMago()){if(h.cat>0)return;const a=h.mg||0;h.mg=Math.min(100,a+(n*12+chefes*50)*(tem('anelNor')?1.5:1));if(h.mg>=100&&a<100)aviso('Catastravia pronta! Toque na barra azul.');return}if(ehKr()){if(h.kra>0)return;const a=h.kb||0;h.kb=Math.min(100,a+(n*12+chefes*50)*(tem('relKr')?1.5:1));if(h.kb>=100&&a<100)aviso('Tsunami pronto! Toque na barra.');return}if(ehKag()){if(h.furia>0)return;const a=h.kr||0;h.kr=Math.min(100,a+n*12+chefes*50);if(h.kr>=100&&a<100)aviso('Fúria Kakuja pronta! Toque na barra vermelha.');return}if(!ariseOk()||sombrasA.length)return;h.ar=Math.min(100,(h.ar||0)+(n*(h.arma=='monarca'||h.arma=='duais'?14:10)+chefes*50)*(racaM()?1.5:1));
  if(h.ar>=100&&!h.arAv){h.arAv=1;aviso('ARISE pronto! Toque na barra roxa.');som(660,.15,'triangle');setTimeout(()=>som(990,.25,'triangle'),110)}}
 function golpeSom(a,s){const al=a.area?slimes.filter(q=>q.vida>0&&Math.hypot(q.x-a.x,q.y-a.y)<a.area):[s];
  for(const q of al){q.vida-=a.dano;q.hit=14;const dx=q.x-a.x,dy=q.y-a.y,m=Math.hypot(dx,dy)||1;q.kx=dx/m*3;q.ky=dy/m*3;fagS(q.x,q.y-6,a.area?18:9,a.area?1.8:1.2);if(a.area)anelS(q.x,q.y-2,18,1.8)}
@@ -2348,8 +2541,8 @@ function fxArise(ox,oy){if(!(h.arFx>0))return;const x=h.x-ox,y=h.y-oy-6,k=1-h.ar
  g.globalAlpha=Math.min(1,(1-k)*1.6);circMagico(x,y+16,22+k*18,k*5,PSOM[1],PSOM[3],PSOM[5]);g.globalAlpha=1;
  for(let i=0;i<10;i++){const a=i*.628+k*3,rx=x+Math.cos(a)*(14+k*34),ry=y+14+Math.sin(a)*(8+k*20),hh=(1-k)*(22+(i%3)*10)|0;R(g,PSOM[3],rx-1,ry-hh,2,hh);R(g,PSOM[5],rx,ry-hh,1,hh>>1)}
  auraP(x,y,[PSOM[5],PSOM[3],PSOM[2],PSOM[0]],14,44)}
-function ariseUI(){const b=$('arise');if(!b)return;const on=jogando&&!tut&&(ariseOk()||ehKag()||ehKr()||ehMago())&&!aberto&&!painel;b.style.display=on?'block':'none';if(!on)return;
- b.classList.toggle('kag',ehKag());b.classList.toggle('mag',ehMago());if(ehMago()){const v=h.mg||0;b.firstChild.style.width=v+'%';b.classList.toggle('cheia',v>=100);b.classList.remove('ativa');const tx=v>=100?'CATASTRAVIA!':'MAGIA '+(v|0)+'%';if(b.lastChild.textContent!=tx)b.lastChild.textContent=tx;return}if(ehKr()){const f=h.kra>0,v=f?h.kra/4.8:h.kb||0;b.firstChild.style.width=v+'%';b.classList.toggle('cheia',!f&&v>=100);b.classList.remove('ativa');const tx=f?'TSUNAMI':v>=100?'TSUNAMI!':'ÁGUA '+(v|0)+'%';if(b.lastChild.textContent!=tx)b.lastChild.textContent=tx;return}if(ehKag()){const f=h.furia>0,v=f?h.furia/6:h.kr||0;b.firstChild.style.width=v+'%';b.classList.toggle('cheia',!f&&v>=100);b.classList.remove('ativa');const tx=f?'FÚRIA':v>=100?'FÚRIA!':'FÚRIA '+(v|0)+'%';if(b.lastChild.textContent!=tx)b.lastChild.textContent=tx;return}
+function ariseUI(){const b=$('arise');if(!b)return;const on=jogando&&!tut&&(ariseOk()||ehKag()||ehKr()||ehMago()||ehBF())&&!aberto&&!painel;b.style.display=on?'block':'none';if(!on)return;
+ b.classList.toggle('kag',ehKag());b.classList.toggle('mag',ehMago());b.classList.toggle('bf',ehBF());if(ehBF()){const f=h.bfc>0,v=f?h.bfc/.64:h.bfb||0;b.firstChild.style.width=v+'%';b.classList.toggle('cheia',!f&&v>=100);b.classList.remove('ativa');const tx=f?'FLASH':v>=100?'FLASH!':'FLASH '+(v|0)+'%';if(b.lastChild.textContent!=tx)b.lastChild.textContent=tx;return}if(ehMago()){const v=h.mg||0;b.firstChild.style.width=v+'%';b.classList.toggle('cheia',v>=100);b.classList.remove('ativa');const tx=v>=100?'CATASTRAVIA!':'MAGIA '+(v|0)+'%';if(b.lastChild.textContent!=tx)b.lastChild.textContent=tx;return}if(ehKr()){const f=h.kra>0,v=f?h.kra/4.8:h.kb||0;b.firstChild.style.width=v+'%';b.classList.toggle('cheia',!f&&v>=100);b.classList.remove('ativa');const tx=f?'TSUNAMI':v>=100?'TSUNAMI!':'ÁGUA '+(v|0)+'%';if(b.lastChild.textContent!=tx)b.lastChild.textContent=tx;return}if(ehKag()){const f=h.furia>0,v=f?h.furia/6:h.kr||0;b.firstChild.style.width=v+'%';b.classList.toggle('cheia',!f&&v>=100);b.classList.remove('ativa');const tx=f?'FÚRIA':v>=100?'FÚRIA!':'FÚRIA '+(v|0)+'%';if(b.lastChild.textContent!=tx)b.lastChild.textContent=tx;return}
  const at=sombrasA.length>0,v=at?sombrasA[0].vida/ARV*100:Math.min(100,h.ar||0);
  b.firstChild.style.width=v+'%';b.classList.toggle('cheia',!at&&v>=100);b.classList.toggle('ativa',at);
  const tx=at?'ARISE':v>=100?'ARISE!':'ARISE '+(v|0)+'%';if(b.lastChild.textContent!=tx)b.lastChild.textContent=tx}
@@ -2360,7 +2553,7 @@ function ariseUI(){const b=$('arise');if(!b)return;const on=jogando&&!tut&&(aris
 #arise.cheia{border-color:#e6ccff;animation:arp 1s ease-in-out infinite}
 @keyframes arp{50%{box-shadow:0 0 14px #b48cf0;filter:brightness(1.35)}}
 #arise.mag{border-color:#7fe8ff;background:#08182e}#arise.mag i{background:linear-gradient(#bff4ff,#2a6ad8)}
-#arise.kag{border-color:#ff3b55;background:#1c040a}#arise.kag i{background:linear-gradient(#ff5a6a,#8a0a1e)}
+#arise.kag{border-color:#ff3b55;background:#1c040a}#arise.kag i{background:linear-gradient(#ff5a6a,#8a0a1e)}#arise.bf{border-color:#ff2a3a;background:#07030a}#arise.bf i{background:linear-gradient(#ff5a6a,#4a0614)}
 .menu #arise{display:none!important}
 @media (orientation:landscape) and (max-height:520px){#arise{bottom:calc(72px + env(safe-area-inset-bottom));right:calc(178px + env(safe-area-inset-right));width:106px}}`;document.head.appendChild(st);
  const b=document.createElement('button');b.id='arise';b.innerHTML='<i></i><span>ARISE</span>';b.addEventListener('pointerdown',e=>{e.preventDefault();arise()});document.body.appendChild(b)}
@@ -2939,7 +3132,7 @@ for(const n of['hab1','hab2']){const f=window[n];if(!f)continue;const cd=n=='hab
   }
 
   /* ===== trade ===== */
-  const SEM_TROCA = ['kagune', 'sombrias', 'monarca']; // itens presos a raça/forja
+  const SEM_TROCA = ['kagune', 'blackflash', 'sombrias', 'monarca']; // itens presos a raça/forja
   const tipoItem = id => ITENS[id] && ITENS[id][1];
   const possuo = id => { const t = tipoItem(id); return t === 'armas' ? h.armas.includes(id) : t === 'uso' ? (h.qtd[id] || 0) > 0 : !!t && h.tenho.includes(id); };
   const meusItens = () => Object.keys(ITENS).filter(id => !SEM_TROCA.includes(id) && possuo(id));
